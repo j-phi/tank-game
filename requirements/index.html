@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f2f4ea">
+<title>Tank Lab — Three browser game concepts</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f2f4ea;
+    --white: #fafbf5;
+    --ink: #172d25;
+    --muted: #4a5d52;
+    --line: #c3cec0;
+    --green: #204638;
+    --lime: #d8ed9a;
+    --orange: #f4ac76;
+    --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+  [hidden] { display: none !important; }
+  a { color: inherit; text-underline-offset: .22em; }
+  button { font: inherit; color: inherit; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 3px solid #94521d; outline-offset: 4px; }
+  ::selection { background: var(--lime); color: var(--ink); }
+  h1, h2, h3, p, figure { margin: 0; }
+  h1, h2, h3 { line-height: 1.06; letter-spacing: -.035em; }
+  .wrap { width: min(100% - 7rem, 1152px); margin-inline: auto; }
+  .site-head { border-bottom: 1px solid var(--line); }
+  .site-head .wrap { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 67px; }
+  .brand, .site-nav { display: flex; align-items: center; gap: .7rem; }
+  .brand { font-size: 1rem; font-weight: 850; letter-spacing: .025em; }
+  .brand svg { width: 32px; height: 32px; }
+  .site-nav { gap: clamp(.8rem, 3vw, 2rem); font-size: .86rem; font-weight: 650; }
+  .site-nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+  .site-nav a:hover { text-decoration: underline; }
+  .intro { display: grid; grid-template-columns: 1.35fr .65fr; gap: 2rem; align-items: end; padding-block: 3.5rem 3rem; }
+  h1 { font-size: clamp(3.1rem, 6.65vw, 6rem); font-weight: 800; }
+  .intro p { max-width: 33ch; color: var(--muted); font-size: clamp(1rem, 1.42vw, 1.2rem); padding-bottom: .3rem; }
+  .tablist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+  .tab {
+    display: flex; align-items: center; text-align: left; gap: .82rem; padding: .78rem 1rem;
+    border: 1px solid var(--line); border-radius: 10px 10px 0 0; background: #e8ede2; cursor: pointer;
+  }
+  .tab:hover { background: #dfe8d8; }
+  .tab[aria-selected="true"] { background: var(--green); border-color: var(--green); color: #f7f9ef; }
+  .tab-icon { width: 29px; height: 29px; flex: 0 0 29px; }
+  .tab[aria-selected="true"] .tab-icon { color: var(--lime); }
+  .tab strong, .tab small { display: block; }
+  .tab strong { font-size: 1.02rem; line-height: 1.15; }
+  .tab small { margin-top: .23rem; color: var(--muted); font-size: .78rem; }
+  .tab[aria-selected="true"] small { color: #dbe8d8; }
+  .showcase {
+    display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+    background: var(--white); border: 1px solid var(--line); border-radius: 0 0 12px 12px; overflow: hidden;
+  }
+  .arena { min-width: 0; display: flex; flex-direction: column; background: #152f28; color: #f3f7e8; }
+  .arena-head, .legend {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: .45rem 1rem; padding: .75rem 1rem; background: #19392f;
+  }
+  .arena-head { border-bottom: 1px solid #476456; }
+  .arena-id, .map-type, .legend { font: .73rem/1.4 var(--mono); }
+  .arena-id { display: flex; align-items: center; gap: .52rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 650; }
+  .arena-id::before { content: ""; width: .46rem; height: .46rem; border-radius: 50%; background: var(--lime); }
+  .map-type { color: #c4d6c9; }
+  .arena svg { display: block; width: 100%; height: auto; flex: 1; min-height: 0; }
+  .legend { justify-content: flex-start; border-top: 1px solid #476456; color: #e0ecde; }
+  .legend span { display: inline-flex; align-items: center; gap: .4rem; }
+  .legend i { width: .72rem; height: .72rem; background: var(--lime); border-radius: 2px; }
+  .legend .danger { background: var(--orange); transform: rotate(45deg) scale(.78); }
+  .legend .path { width: 1.15rem; height: 0; border-top: 2px dashed var(--lime); background: none; }
+  .overview { padding: clamp(1.1rem, 2.6vw, 2rem); }
+  .overview h2 { font-size: clamp(2.2rem, 3.9vw, 3.6rem); }
+  .pitch { font-size: 1.07rem; font-weight: 650; margin-top: .55rem; line-height: 1.42; }
+  .opening { margin-block: 1.15rem; }
+  .opening h3, .decision-label { font-weight: 800; font-size: .83rem; letter-spacing: .015em; }
+  .opening p, .outcome { margin-top: .4rem; color: var(--muted); font-size: .91rem; }
+  .decision { border-top: 1px solid var(--line); padding-top: .9rem; }
+  .choices { display: flex; gap: .4rem; margin-top: .55rem; }
+  .choice {
+    flex: 1; min-width: 0; min-height: 44px; padding: .38rem .5rem;
+    border-radius: 6px; border: 1px solid #9bad9f; background: transparent;
+    cursor: pointer; font-size: .81rem; font-weight: 750; line-height: 1.25;
+  }
+  .choice:hover { background: #e8eddf; }
+  .choice[aria-pressed="true"] { background: var(--lime); border-color: #80964f; }
+  .outcome { min-height: 4.25em; }
+  .outcome strong { color: var(--ink); }
+  .details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem; padding-top: 1.7rem; }
+  .detail { border-top: 1px solid var(--line); padding: 1.15rem 0 1.35rem; }
+  .detail h3 { font-size: 1.37rem; margin-bottom: .6rem; }
+  .detail ul, .recommend ul { padding-left: 1.17rem; margin: 0; }
+  .detail li + li, .recommend li + li { margin-top: .3rem; }
+  .detail li::marker { color: #53765e; }
+  .detail li, .detail p { color: var(--muted); font-size: .94rem; }
+  .detail strong { color: var(--ink); }
+  .detail p + p { margin-top: .46rem; }
+  .sources { margin-top: .65rem !important; }
+  .sources a { font-weight: 650; }
+  .compare { margin-top: 2.8rem; }
+  .compare h2, .recommend h2 { font-size: clamp(2rem, 4vw, 3.25rem); }
+  table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: .94rem; }
+  thead { background: #e0e8d9; }
+  th, td { text-align: left; padding: .85rem .75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td { color: var(--muted); }
+  tbody th { white-space: nowrap; }
+  .recommend { margin-top: 3rem; margin-bottom: 3.8rem; background: var(--green); color: #f7f9ef; padding: clamp(1.4rem, 4vw, 3rem); border-radius: 12px; }
+  .recommend h2 { color: var(--lime); }
+  .recommend p { margin: .85rem 0 .7rem; max-width: 69ch; }
+  .recommend li::marker { color: var(--lime); }
+  .prototype-link {
+    display: inline-flex; align-items: center; min-height: 44px; margin-top: 1.15rem;
+    padding: .55rem .85rem; color: var(--ink); background: var(--lime);
+    border-radius: 6px; font-weight: 750; text-decoration: none;
+  }
+  .prototype-link:hover { background: #ebf8c3; }
+  .prototype-link:focus-visible { outline-color: #f4ac76; }
+  .map-label { font: 700 17px var(--mono); letter-spacing: .025em; fill: #f0f6e6; }
+  .map-label.accent { fill: #e2f7a8; }
+  .map-label.alert { fill: #ffc49b; }
+  .map-line { fill: none; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 9 7; }
+  @media (max-width: 960px) {
+    .wrap { width: min(100% - 3rem, 1152px); }
+    .showcase { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  }
+  @media (max-width: 730px) {
+    .wrap { width: calc(100% - 2rem); }
+    .intro { grid-template-columns: 1fr; gap: .8rem; padding-block: 2.25rem 1.65rem; }
+    .intro p { max-width: 43ch; }
+    .showcase { grid-template-columns: 1fr; }
+    .tab { gap: .42rem; padding: .55rem .42rem; min-height: 58px; }
+    .tab strong { font-size: .84rem; }
+    .tab small { font-size: .69rem; }
+    .tab-icon { display: none; }
+    .overview { padding: 1.25rem; }
+    .outcome { min-height: 3em; }
+    .details { column-gap: 1.5rem; }
+  }
+  @media (max-width: 490px) {
+    .site-head .wrap { min-height: 54px; }
+    .brand { gap: .35rem; font-size: .82rem; }
+    .brand svg { width: 25px; height: 25px; }
+    .site-nav { gap: .65rem; font-size: .74rem; }
+    h1 { font-size: clamp(2.65rem, 11vw, 3.65rem); }
+    .details { grid-template-columns: 1fr; }
+    .arena-head, .legend { padding-inline: .65rem; }
+    .arena-id, .map-type, .legend { font-size: .65rem; }
+    table { font-size: .71rem; line-height: 1.35; }
+    th, td { padding: .59rem .23rem; overflow-wrap: anywhere; }
+    tbody th { white-space: normal; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="8" fill="#204638"/>
+        <path d="M9 24V13h16v11M7 23h22M17 19h12m-10 0v-5m-7 5h3" fill="none" stroke="#d8ed9a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      TANK LAB
+    </div>
+    <nav class="site-nav" aria-label="On this page">
+      <a href="#compare">Compare</a>
+      <a href="#recommend">Prototype pick</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Three ways to<br>drive a tank.</h1>
+    <p>Three browser game concepts inspired by the quick rounds, clear arenas, and simple controls of Atari’s <i>Tank</i>. Try one decision in each, then pick what to build.</p>
+  </div>
+
+  <div class="tablist" role="tablist" aria-label="Tank game concepts"></div>
+  <div id="concepts"></div>
+  <noscript><p>Enable JavaScript to view the concept tabs and interactive diagrams.</p></noscript>
+
+  <section class="compare" id="compare" aria-labelledby="compare-title">
+    <h2 id="compare-title">Compare the concepts</h2>
+    <table aria-labelledby="compare-title">
+      <thead>
+        <tr><th scope="col">Concept</th><th scope="col">Play style</th><th scope="col">Match</th><th scope="col">Device fit</th><th scope="col">Build effort</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Ricochet Rally</th><td>Fast 2D duels</td><td>60–90 sec</td><td>Desktop and phones</td><td>Low · Canvas 2D</td></tr>
+        <tr><th scope="row">Lockstep</th><td>Plan, then act</td><td>3–5 min</td><td>Desktop and touch</td><td>Medium · Phaser</td></tr>
+        <tr><th scope="row">Skyhook</th><td>3D traversal</td><td>5–7 min</td><td>Desktop first, capable phones</td><td>High · Babylon.js</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="recommend" id="recommend" aria-labelledby="recommend-title">
+    <h2 id="recommend-title">Prototype Ricochet Rally first.</h2>
+    <p>One screen and one opponent are enough to test whether a bank shot makes a quick duel worth replaying. Build the practice cue, the bot, and a restart button.</p>
+    <ul>
+      <li>Give new players 30 seconds to land their first bank shot without coaching.</li>
+      <li>Watch whether players choose to bank a shot again once the guide goes away.</li>
+      <li>Run the same test with a keyboard and on a modest phone. Watch for missed inputs, hard-to-read shots, and whether players start a second round.</li>
+    </ul>
+    <a class="prototype-link" href="ricochet-rally.html">Play Tank, the Ricochet Rally prototype</a>
+  </section>
+</main>
+
+<script>
+  const concepts = [
+    {
+      id: "ricochet", name: "Ricochet Rally", genre: "2D arcade",
+      pitch: "Bank shots off bright rails to tag a rival hiding around the corner.",
+      opening: "Drive the little yellow Puck tank out of its bay, follow a dotted guide to bank a practice shot, then duel a bot as the guide fades.",
+      arena: "Pinball Foundry", view: "Top-down arena", legend: ["Your tank", "Rival", "Shot path"],
+      mapDescription: "Your tank and its rival are on opposite sides of a steel divider. A bounce rail runs along the wall above both tanks.",
+      prompt: "Pick a shot",
+      choices: [
+        ["Bank shot", "Rival tagged.", "The shell skips off the rail and slips behind the steel divider."],
+        ["Direct shot", "Shot blocked.", "The steel divider stops the shell. Drive around it for a clear shot."]
+      ],
+      details: [
+        ["How a match works", [
+          ["Loop", "Find an angle, fire, then move while the shell travels. Bright rails bounce a shell once. Dark steel stops it."],
+          ["Camera and time", "Fixed overhead view of the whole arena. Rounds last 60–90 seconds."],
+          ["Win or lose", "First to three hits wins. The leader wins at 75 seconds. If tied, the next hit wins, with a draw at 90 seconds."]
+        ]],
+        ["Controls and HUD", [
+          ["Desktop", "Move and aim together with WASD or arrow keys. Press Space to fire in the last direction you moved."],
+          ["Touch", "Drag a left thumb pad to steer. Tap the large Fire button on the right. The full arena fits in landscape."],
+          ["HUD", "Three hull pips per tank sit beside the timer. A dashed lane shows the rival’s aim just before it fires."]
+        ]],
+        ["Look and sound", [
+          ["Style", "Painted toy tanks, chunky steel blocks, and lemon-yellow rails on a dark factory floor."],
+          ["Fire", "A short pop, bright dot, and a high ping when the shell bounces."],
+          ["Damage", "A hollow clank, flecks of paint, and one hull pip goes dark."],
+          ["Warning", "Two quick ticks and a dashed lane before a rival fires."]
+        ]],
+        ["Arenas and finale", [
+          ["Pinball Foundry", "A long divider blocks the middle. The upper rail lets you bank from safety while the bottom lane offers a straight shot at close range."],
+          ["Switchyard", "Sliding cargo carts cut across short rails. Wait for a lane to open or chase through an exposed gap."],
+          ["Finale · The Bumper King", "A rival with a front shield guards the center. Move to open a side angle, then bank a shell into its flank."]
+        ]],
+        ["Smallest prototype", [
+          ["Build", "One room, one steer-and-fire tank, one simple bot, one bounce rail, a three-hit round, and instant restart."],
+          ["If it clicks", "Add a local two-player duel so friends can bluff and set up their own bank shots."]
+        ]]
+      ],
+      engine: {
+        name: "Canvas 2D + Pointer Events",
+        fit: "The browser supplies 2D drawing, an animation timer, and shared mouse and touch input. There’s no engine to download. Simple shapes and a fixed view keep startup light on modest phones.",
+        cost: "The team writes collisions, the one-bounce rule, and touch controls. That is a small job for one room and a larger one as the game grows.",
+        links: [["Canvas API", "https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API"], ["Pointer Events", "https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events"]]
+      }
+    },
+    {
+      id: "lockstep", name: "Lockstep", genre: "2D tactics",
+      pitch: "Read the patrol schedule and move your courier tank through cover one beat at a time.",
+      opening: "Check the sentry’s striped danger lane, queue a move behind a crate and a wait, then resolve both beats to reach the first relay.",
+      arena: "Sluice Works", view: "Turn preview", legend: ["Your courier", "Sentry", "Planned move"],
+      mapDescription: "The courier waits beside crates on one bank. A gate crosses the water toward a relay and a sentry with a sweeping firing lane.",
+      prompt: "When do you cross?",
+      choices: [
+        ["Wait one beat", "Safe crossing.", "The sentry sweeps left. Cross the gate on the next beat while its lane is clear."],
+        ["Cross now", "One armor lost.", "The sentry still covers the gate this beat, so crossing takes a hit."]
+      ],
+      details: [
+        ["How a match works", [
+          ["Loop", "Read the next two sentry actions. Queue two moves, shots, or waits and resolve them together with the enemy’s plan."],
+          ["Camera and time", "Fixed overhead grid. Planning is untimed. A typical mission takes 3–5 minutes."],
+          ["Win or lose", "Tag two relays and reach extraction within eight turns. Lose if the tank runs out of armor or turns."]
+        ]],
+        ["Controls and HUD", [
+          ["Desktop", "Click a tile or use arrow keys and Enter to queue it. Pick Fire or Wait, then press Enter on Resolve."],
+          ["Touch", "Tap tiles and large Fire, Wait, and Resolve buttons. The plan sits below the board. Undo works until you resolve."],
+          ["HUD", "Three armor pips, relay count, and turns left stay above the board. Striped tiles with beat numbers show incoming fire."]
+        ]],
+        ["Look and sound", [
+          ["Style", "A tabletop flood station with cream crates, deep blue water, and square orange sentries. The courier wears a blue pennant."],
+          ["Fire", "A dry click and a straight chalk-white streak across the grid."],
+          ["Damage", "A tin knock and a cracked armor tile in the HUD."],
+          ["Warning", "Two metronome taps as numbered stripes appear in the threatened lane."]
+        ]],
+        ["Arenas and finale", [
+          ["Sluice Works", "The sentry sweeps the short gate route. Wait for the gap or spend turns crossing the longer covered catwalk."],
+          ["Crate Tide", "A conveyor shifts crates one tile after each beat. Plan where the cover will end up before committing."],
+          ["Finale · Floodkeeper", "A gate machine floods alternating lanes. Tag relays on opposite sides between floods to open extraction."]
+        ]],
+        ["Smallest prototype", [
+          ["Build", "One small grid, one predictable sentry, one relay, and an exit. Use move, wait, undo, and resolve to test timing."],
+          ["If it clicks", "Add a decoy you can send down a second lane to pull the sentry away from the courier."]
+        ]]
+      ],
+      engine: {
+        name: "Phaser",
+        fit: "Phaser gives the team scenes, tilemaps, simple animations, asset loading, and shared mouse and touch input. Load one map and one small sprite sheet first so the first turn starts quickly.",
+        cost: "Phaser adds a download, and the team still writes the turn rules. A small board and limited effects keep modest devices in play.",
+        links: [["Phaser guide", "https://phaser.io/oss/docs/"], ["Phaser input", "https://phaser.io/oss/docs/phaser/concepts/input"]]
+      }
+    },
+    {
+      id: "skyhook", name: "Skyhook", genre: "3D adventure",
+      pitch: "Tether to cliff anchors and use the height of your release to reach different routes.",
+      opening: "Drive the survey tank Mica up a quarry ramp, lock onto a crane ring, then release your tether over the high ledge to grab the first beacon.",
+      arena: "Split Quarry", view: "Elevation cutaway", legend: ["Your tank", "Patrol", "Landing route"],
+      mapDescription: "Mica starts below a crane anchor. A beacon and a patrol sit above the lower road on a raised shelf.",
+      prompt: "Pick a release",
+      choices: [
+        ["Release high", "Upper shelf reached.", "A late release clears the lip and opens a view of the beacon. The shelf has little cover."],
+        ["Release low", "Lower road reached.", "An early release keeps you under the patrol’s sight. Take the ramp to reach the beacon."]
+      ],
+      details: [
+        ["How a match works", [
+          ["Loop", "Spot an anchor, tether, then release into a route. Collect beacons, fight patrol drones, and head for the lift. Later missions add swappable gear and route challenges."],
+          ["Camera and time", "Third-person chase camera. It pulls back while tethered so players can see the ledge and landing marker. Runs last 5–7 minutes."],
+          ["Win or lose", "Collect three beacons and reach the lift. Lose at zero hull or when the lift window closes."]
+        ]],
+        ["Controls and HUD", [
+          ["Desktop", "WASD drives, mouse aims, click fires. Hold Shift to tether to the highlighted ring and let go to release."],
+          ["Touch", "Left stick drives, right-side drag looks, and two large buttons fire and tether. Soft lock helps select a nearby ring."],
+          ["HUD", "Hull bar, beacon count, and lift timer stay at the top. Edge chevrons point toward incoming fire. A landing marker previews the tether arc."]
+        ]],
+        ["Look and sound", [
+          ["Style", "Low-poly limestone shelves, cobalt rigs, and orange survey drones. Big rings stand out against the cliff."],
+          ["Fire", "A bass thump, visible recoil, and a short white trail."],
+          ["Damage", "A muffled crunch, chipped paint, and a directional HUD flash."],
+          ["Warning", "A rising pulse and a directional chevron. A separate cable whine signals a stretched tether."]
+        ]],
+        ["Arenas and finale", [
+          ["Split Quarry", "A high shelf offers a short line to the beacon. The lower haul road stays hidden from the patrol but adds a switchback."],
+          ["Windfarm Basin", "Moving anchor rings pass over gullies. Pick the near ring for a safer drop or wait for the far ring to skip a bend."],
+          ["Finale · Crown Crane", "The crane lifts a shielded drone past three tiers. Change elevation to tag each beacon when its shield opens, then reach the lift."]
+        ]],
+        ["Smallest prototype", [
+          ["Build", "One bare quarry with a low road, high shelf, fixed anchor, landing preview, and a beacon. Tune driving, tether release, and camera pullback."],
+          ["If it clicks", "Add moving anchors so timing changes both the swing path and where players land."]
+        ]]
+      ],
+      engine: {
+        name: "Babylon.js",
+        fit: "Babylon.js supplies 3D rendering, cameras, mesh picking for anchor selection, and tools to lower graphics quality. Load a low-poly quarry first. Use simple lighting and a lower render scale on phones.",
+        cost: "3D models, camera polish, and tether tuning take the most time. The team must build the touch drive and tether controls, and even reduced graphics may strain older phones.",
+        links: [["Babylon.js features", "https://www.babylonjs.com/specifications/"], ["Scene optimizer", "https://doc.babylonjs.com/features/featuresDeepDive/scene/sceneOptimizer/"]]
+      }
+    }
+  ];
+
+  const icons = [
+    '<path d="m4 20 8-13 6 14 6-9M19 13l5-1 1 5"/><circle cx="12" cy="7" r="2"/>',
+    '<rect x="5" y="5" width="20" height="20" rx="2"/><path d="M5 15h20M15 5v20m4-15 2 2 4-5"/>',
+    '<path d="M4 23h8v-6h7v-6h7M6 17c2-9 9-13 17-13m-4-2 4 2-2 4"/>'
+  ];
+  const icon = (index) => `<svg class="tab-icon" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[index]}</svg>`;
+
+  function tank(x, y, angle, fill, size = 1) {
+    return `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${size})">
+      <rect x="-25" y="-21" width="51" height="46" rx="6" fill="#071d17" opacity=".7"/>
+      <g fill="#132d24" stroke="${fill}" stroke-width="1.6">
+        <rect x="-23" y="-21" width="46" height="10" rx="2.5"/>
+        <rect x="-23" y="11" width="46" height="10" rx="2.5"/>
+      </g>
+      <path d="M-17-16h34m-34 32h34" stroke="${fill}" stroke-width="2.6" stroke-dasharray="3 4"/>
+      <path d="M-18-11h34l7 5v12l-7 5h-34Z" fill="${fill}"/>
+      <path d="M-14-7v14m5-14v14" stroke="#314c38" stroke-width="2" opacity=".8"/>
+      <circle cx="5" cy="0" r="10" fill="#203c2e" stroke="${fill}" stroke-width="2"/>
+      <rect x="4" y="-3" width="28" height="6" rx="1.5" fill="${fill}"/>
+      <circle cx="5" cy="0" r="2" fill="#203c2e"/>
+    </g>`;
+  }
+
+  function label(x, y, copy, style = "") {
+    const width = copy.length * 10.3 + 16;
+    return `<g><rect x="${x}" y="${y - 16}" width="${width}" height="24" rx="4" fill="#102b23" fill-opacity=".95"/>
+      <text class="map-label ${style}" x="${x + 8}" y="${y + 1}">${copy}</text></g>`;
+  }
+
+  function shell(content, id) {
+    return `<defs>
+      <pattern id="${id}-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+        <path d="M28 0H0v28" fill="none" stroke="#b6d6ad" stroke-opacity=".13"/>
+        <circle r="1.3" fill="#b6d6ad" fill-opacity=".27"/>
+      </pattern>
+      <pattern id="${id}-stripe" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <path d="M0 0V8" stroke="#f4ac76" stroke-width="3" stroke-opacity=".35"/>
+      </pattern>
+      <marker id="${id}-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0 0 7 3 0 6Z" fill="#e2f7a8"/>
+      </marker>
+    </defs>
+    <rect width="650" height="346" fill="#1b392e"/>
+    <rect width="650" height="346" fill="url(#${id}-grid)"/>
+    <path d="M14 34V14h20m582 0h20v20M14 312v20h20m582 0h20v-20" fill="none" stroke="#8aa18d" stroke-width="1.5"/>
+    ${content}`;
+  }
+
+  function ricochetMap(alternate) {
+    const blocks = [[48,72,80,28],[49,269,97,29],[274,145,73,115],[457,73,100,30],[491,267,109,30],[365,266,42,31]];
+    const steel = blocks.map(([x, y, width, height]) => `
+      <rect x="${x + 4}" y="${y + 6}" width="${width}" height="${height}" rx="3" fill="#0e231b"/>
+      <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="3" fill="#4a6957" stroke="#6c8972"/>
+      <path d="M${x + 5} ${y + height - 4}h${width - 10}m-${width - 10}-${height - 9}h${width - 10}" stroke="#94ad90" stroke-opacity=".5"/>
+      <path d="M${x + 8} ${y + 11}v${height - 20}m${width - 16} 0v-${height - 20}" stroke="#203f33" stroke-width="2"/>`).join("");
+    const trajectory = alternate ? "M135 224 269 194" : "M126 211 320 59 508 202";
+    const result = alternate
+      ? '<path d="m260 185 14 17m-17-2 17-14" stroke="#ffc49b" stroke-width="3"/>' + label(158, 162, "BLOCKED", "alert")
+      : '<circle cx="320" cy="59" r="9" fill="#d8ed9a" fill-opacity=".2" stroke="#ebffc3" stroke-width="2"/><circle cx="320" cy="59" r="2.5" fill="#ebffc3"/>' + label(337, 80, "BOUNCE", "accent");
+    return shell(`
+      <rect x="29" y="27" width="592" height="292" rx="4" fill="none" stroke="#709078" stroke-width="1.3"/>
+      <path d="M29 169h22m548 0h22M29 177h22m548 0h22" stroke="#8daa91" stroke-width="2"/>
+      <path d="M60 120h106v-13h41m210 198v-53h42M478 119h111v23M55 251h58" stroke="#749380" stroke-width="1" fill="none" opacity=".6"/>
+      <path d="M180 306v-29m12 29v-29m12 29v-29m12 29v-29m12 29v-29" stroke="#5c7c67" stroke-width="2"/>
+      <rect x="185" y="45" width="267" height="14" rx="3" fill="#819741" stroke="#d4e79b"/>
+      <rect x="190" y="48" width="257" height="6" fill="#d8ed9a" opacity=".55"/>
+      <path d="M199 51h238" stroke="#304531" stroke-width="2" stroke-dasharray="4 9"/>
+      ${steel}
+      <path class="map-line" d="${trajectory}" stroke="${alternate ? "#f4ac76" : "#def6a3"}"/>
+      ${result}
+      ${tank(107,235,alternate ? -12 : -38,"#dcf2a5")}
+      ${tank(526,215,165,"#f7ac76")}
+      ${label(53, 181, "YOU", "accent")}
+      ${label(494, 162, "RIVAL", "alert")}
+      ${label(148, 88, "BOUNCE RAIL")}
+      ${label(227, 285, "STEEL DIVIDER")}
+    `, "ricochet");
+  }
+
+  function lockstepMap(alternate) {
+    const lane = alternate ? "M498 96 211 113v123l287-100Z" : "M496 94 259 39 250 102l246 33Z";
+    const trajectory = alternate ? "M172 239 255 239 310 181" : "M172 239 207 258 255 252 321 182 412 177";
+    return shell(`
+      <rect x="33" y="31" width="584" height="286" rx="5" fill="#23473d" stroke="#739484"/>
+      <path d="M270 31h106v286H270z" fill="#274d57"/>
+      <path d="M287 45v270m36-270v270m38-270v270" fill="none" stroke="#9dbcb5" stroke-opacity=".26" stroke-dasharray="15 7"/>
+      <path d="M33 88h584M33 145h584M33 202h584M33 259h584M92 31v286m59-286v286m59-286v286m59-286v286m107-286v286m60-286v286m60-286v286m60-286v286" stroke="#a7c6a9" stroke-opacity=".26"/>
+      <rect x="245" y="149" width="158" height="55" rx="3" fill="#526f60" stroke="#aac2a2"/>
+      <path d="M259 156v41m21-41v41m21-41v41m21-41v41m21-41v41m21-41v41m21-41v41" stroke="#8ba58f"/>
+      <path d="${lane}" fill="#a15c3e" fill-opacity=".48" stroke="#f4ac76"/>
+      <path d="${lane}" fill="url(#lockstep-stripe)"/>
+      <g fill="#758b6c" stroke="#bdd1ac" stroke-width="1.5">
+        <rect x="144" y="138" width="53" height="47" rx="3"/><rect x="86" y="138" width="53" height="47" rx="3"/><rect x="429" y="235" width="53" height="47" rx="3"/>
+      </g>
+      <g stroke="#354f3d" fill="none" stroke-width="2">
+        <path d="m151 146 39 32m0-32-39 32m-58-32 39 32m0-32-39 32M436 243l39 32m0-32-39 32"/>
+      </g>
+      <path class="map-line" d="${trajectory}" stroke="${alternate ? "#f4ac76" : "#def6a3"}" ${alternate ? "" : 'marker-end="url(#lockstep-arrow)"'}/>
+      ${alternate ? '<path d="m303 171 14 17m-14 0 14-17" stroke="#ffc49b" stroke-width="3"/>' : '<circle cx="207" cy="258" r="8" fill="#203b2d" stroke="#e1f5b0" stroke-width="2"/>'}
+      ${tank(152, 241, -2, "#d8ed9a", .83)}
+      ${tank(522, 108, alternate ? 163 : 187, "#f4ac76", .84)}
+      <path d="m539 237 14 14-14 14-14-14Z" fill="#e1f5b0" stroke="#19392f" stroke-width="3"/>
+      ${label(476, 65, "SENTRY", "alert")}
+      ${label(80, 119, "COVER")}
+      ${label(109, 298, "COURIER", "accent")}
+      ${label(281, 228, "GATE")}
+      ${label(504, 294, "RELAY", "accent")}
+      ${label(alternate ? 281 : 275, alternate ? 130 : 63, alternate ? "HOT NOW" : "SWEEP NEXT", "alert")}
+    `, "lockstep");
+  }
+
+  function skyhookMap(alternate) {
+    const trajectory = alternate ? "M140 256 Q246 149 314 185 Q370 216 470 250" : "M140 256 Q248 142 285 118 Q359 61 443 126";
+    return shell(`
+      <path d="M17 278 124 235l95 22 86-54 66 12 92-65 164 37v139H17Z" fill="#304c42"/>
+      <path d="M22 305 117 256l105 20 94-31 137 9 83-31 94 34v70H22Z" fill="#576451" stroke="#aab28a" stroke-width="2"/>
+      <path d="m22 305 95-49 105 20 94-31 137 9 83-31 94 34m-608 61 100-44 99 20 98-31 137 10 80-31 94 32" fill="none" stroke="#9da985" stroke-width="2" stroke-dasharray="6 8"/>
+      <path d="m385 152 93-47 154 35-91 50Z" fill="#849273" stroke="#b8c19b" stroke-width="2"/>
+      <path d="m385 152 156 38v58l-156-37Z" fill="#455f50" stroke="#9aa88b"/>
+      <path d="m541 190 91-50v59l-91 49Z" fill="#395647" stroke="#9aa88b"/>
+      <path d="m385 174 156 39 91-49m-247 29 156 37 91-49" fill="none" stroke="#a9b798" stroke-opacity=".5"/>
+      <path d="M203 243 203 73l19-9 113-19v14L223 84v149Z" fill="#547b73" stroke="#a3bda5" stroke-width="2"/>
+      <path d="m209 211 10-22-10-22 10-22-10-22 10-22" fill="none" stroke="#b0cbaf"/>
+      <path d="M318 61v28" stroke="#e0edbe" stroke-width="2"/>
+      <circle cx="318" cy="99" r="10" fill="#18382e" stroke="#e6f4bd" stroke-width="4"/>
+      <path d="M318 109 ${alternate ? "l-8 72" : "l-34 13"}" stroke="#a0b998" stroke-width="2"/>
+      <path class="map-line" d="${trajectory}" stroke="#def6a3" marker-end="url(#skyhook-arrow)"/>
+      ${tank(120,263,-26,"#d8ed9a",.78)}
+      <g fill="#f4ac76"><path d="m554 75 10-9 10 9-10 9Z"/><path d="M540 74h12v3h-12zm36 0h12v3h-12z"/></g>
+      <path d="M564 86v41" stroke="#f4ac76" stroke-opacity=".9" stroke-dasharray="4 5"/>
+      <path d="m512 129 11 11-11 11-11-11Z" fill="#e1f5b0" stroke="#19392f" stroke-width="2"/>
+      ${label(332, 100, "ANCHOR")}
+      ${label(467, 165, "HIGH SHELF", alternate ? "" : "accent")}
+      ${label(432, 299, "LOW ROAD", alternate ? "accent" : "")}
+      ${label(67, 217, "MICA", "accent")}
+      ${label(520, 53, "PATROL", "alert")}
+    `, "skyhook");
+  }
+
+  const maps = [ricochetMap, lockstepMap, skyhookMap];
+  const tablist = document.querySelector(".tablist");
+  const conceptPanels = document.querySelector("#concepts");
+
+  tablist.innerHTML = concepts.map((concept, index) => `
+    <button class="tab" type="button" role="tab" id="tab-${concept.id}" aria-controls="panel-${concept.id}"
+      aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}">
+      ${icon(index)}<span><strong>${concept.name}</strong><small>${concept.genre}</small></span>
+    </button>`).join("");
+
+  conceptPanels.innerHTML = concepts.map((concept, index) => `
+    <section id="panel-${concept.id}" role="tabpanel" aria-labelledby="tab-${concept.id}" tabindex="0" ${index === 0 ? "" : "hidden"}>
+      <div class="showcase">
+        <figure class="arena" aria-labelledby="arena-${concept.id}">
+          <figcaption class="arena-head">
+            <span class="arena-id" id="arena-${concept.id}">${concept.arena}</span>
+            <span class="map-type">${concept.view}</span>
+          </figcaption>
+          <svg viewBox="0 0 650 346" role="img" aria-label="${concept.mapDescription}">${maps[index](false)}</svg>
+          <div class="legend">
+            <span><i></i>${concept.legend[0]}</span>
+            <span><i class="danger"></i>${concept.legend[1]}</span>
+            <span><i class="path"></i>${concept.legend[2]}</span>
+          </div>
+        </figure>
+        <div class="overview">
+          <h2>${concept.name}</h2>
+          <p class="pitch">${concept.pitch}</p>
+          <div class="opening"><h3>First 30 seconds</h3><p>${concept.opening}</p></div>
+          <div class="decision">
+            <h3 class="decision-label" id="decision-${concept.id}">${concept.prompt}</h3>
+            <div class="choices" role="group" aria-labelledby="decision-${concept.id}">
+              ${concept.choices.map(([name], choice) => `<button class="choice" type="button" aria-pressed="${choice === 0}">${name}</button>`).join("")}
+            </div>
+            <p class="outcome" role="status"><strong>${concept.choices[0][1]}</strong> ${concept.choices[0][2]}</p>
+          </div>
+        </div>
+      </div>
+      <div class="details">
+        ${concept.details.map(([heading, entries]) => `
+          <section class="detail">
+            <h3>${heading}</h3>
+            <ul>${entries.map(([label, text]) => `<li><strong>${label}.</strong> ${text}</li>`).join("")}</ul>
+          </section>`).join("")}
+        <section class="detail">
+          <h3>Browser tools</h3>
+          <p><strong>${concept.engine.name}.</strong> ${concept.engine.fit}</p>
+          <p><strong>Trade-off.</strong> ${concept.engine.cost}</p>
+          <p class="sources">${concept.engine.links.map(([name, href]) => `<a href="${href}">${name}</a>`).join(" · ")}</p>
+        </section>
+      </div>
+    </section>`).join("");
+
+  const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+  const panels = [...conceptPanels.querySelectorAll('[role="tabpanel"]')];
+
+  function selectTab(index, moveFocus = false) {
+    tabs.forEach((tab, position) => {
+      const selected = position === index;
+      tab.setAttribute("aria-selected", selected);
+      tab.tabIndex = selected ? 0 : -1;
+      panels[position].hidden = !selected;
+    });
+    if (moveFocus) tabs[index].focus();
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => selectTab(index));
+    tab.addEventListener("keydown", (event) => {
+      const destinations = {
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1
+      };
+      if (!Object.hasOwn(destinations, event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      selectTab(destinations[event.key], true);
+    });
+  });
+
+  panels.forEach((panel, index) => {
+    const choices = [...panel.querySelectorAll(".choice")];
+    const outcome = panel.querySelector(".outcome");
+    const diagram = panel.querySelector(".arena svg");
+    choices.forEach((button, choice) => {
+      button.addEventListener("click", () => {
+        if (button.getAttribute("aria-pressed") === "true") return;
+        choices.forEach((other, position) => other.setAttribute("aria-pressed", position === choice));
+        const [, title, description] = concepts[index].choices[choice];
+        const emphasis = document.createElement("strong");
+        emphasis.textContent = title;
+        outcome.replaceChildren(emphasis, " ", description);
+        diagram.innerHTML = maps[index](choice === 1);
+      });
+    });
+  });
+</script>
+</body>
+</html>

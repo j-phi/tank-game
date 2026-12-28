@@ -1,0 +1,1478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101c19">
+<title>Tank — Arena</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --surround: #0a1810;
+    --panel: #192b25;
+    --line: #466052;
+    --text: #f3f5e9;
+    --muted: #b6c9bb;
+    --lime: #bcfa62;
+    --orange: #ffae7b;
+    --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; color: var(--text); background: var(--surround); font: 1rem/1.5 system-ui, sans-serif; }
+  h1, h2, p { margin: 0; }
+  button, a, input { -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; cursor: pointer; color: inherit; }
+  a { color: inherit; text-underline-offset: .22em; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--orange); outline-offset: 4px; }
+  ::selection { color: var(--surround); background: var(--lime); }
+  .wrap { width: min(100% - 3.5rem, 1200px); margin-inline: auto; }
+  .mast { position: sticky; top: 0; z-index: 4; background: #0a1810; border-bottom: 1px solid #304833; }
+  .mast .wrap { min-height: 58px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .back { color: var(--muted); text-decoration: none; font-size: .85rem; font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; gap: .5rem; }
+  .back:hover { color: var(--text); text-decoration: underline; }
+  .back svg { width: 16px; height: 16px; }
+  .gear, .quiet, .primary {
+    border: 1px solid var(--line); border-radius: 8px; background: var(--panel); min-height: 44px; padding: .45rem .85rem;
+    font-weight: 720;
+  }
+  .gear { display: grid; place-items: center; width: 44px; padding: 0; }
+  .gear svg { width: 21px; height: 21px; }
+  .gear:hover, .quiet:hover { background: #294338; }
+  .primary { color: #172b20; background: var(--lime); border-color: var(--lime); }
+  .primary:hover { background: #ebf8c3; }
+  .landing {
+    position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
+    isolation: isolate; background: #071109; overflow: hidden;
+  }
+  .landing canvas { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
+  .landing-actions { position: absolute; inset: var(--actions-top, 67%) 1rem auto; display: grid; justify-items: center; gap: .75rem; text-align: center; }
+  .landing-actions p { color: #e3ecd6; font-size: clamp(.8rem, 2vw, 1rem); font-weight: 600; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 233px; gap: 1.4rem; align-items: start; min-height: calc(100svh - 59px); padding-block: 1.6rem 2rem; scroll-margin-top: 59px; }
+  .cabinet { border: 1px solid var(--line); border-radius: 12px; background: #182c24; overflow: hidden; min-width: 0; }
+  .hud { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .8rem; min-height: 66px; padding: .5rem clamp(.65rem, 2.3vw, 1.25rem); background: #21392e; }
+  .competitor { display: grid; gap: .25rem; justify-items: start; }
+  .competitor:last-child { justify-items: end; }
+  .competitor strong, .clock small { font: 750 .7rem/1.2 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+  .clock { text-align: center; min-width: 7ch; line-height: 1; }
+  #timer { display: block; font: 750 1.4rem/1.1 var(--mono); font-variant-numeric: tabular-nums; }
+  .clock small { display: block; color: var(--muted); margin-top: .2rem; }
+  .hull-label { display: flex; gap: .5rem; align-items: baseline; }
+  .hull-value { color: var(--muted); font: 650 .73rem/1 var(--mono); white-space: nowrap; }
+  .hull {
+    --level: 1;
+    position: relative; display: block; width: min(100%, 11rem); height: .65rem;
+    border: 1px solid currentColor; border-radius: 2px; background: #10251b; overflow: hidden; color: var(--lime);
+  }
+  .competitor:last-child .hull { color: var(--orange); }
+  .hull i { position: absolute; inset: 0; background: currentColor; transform: scaleX(var(--level)); transform-origin: left; }
+  .competitor:last-child .hull i { transform-origin: right; }
+  .hull .drain { opacity: .56; transition: transform 520ms 140ms cubic-bezier(.2,.8,.3,1); }
+  .hull .fill { transition: transform 150ms ease-out; }
+  .hull.damaged { animation: hull-hit 390ms ease-out; }
+  @keyframes hull-hit {
+    0% { box-shadow: 0 0 0 3px #ff9764bb; background-color: #924526; }
+    100% { box-shadow: 0 0 0 0 #ff976400; background-color: #10251b; }
+  }
+  .hull.reset i, .quiet-effects .hull i { transition: none; }
+  .quiet-effects .hull.damaged { animation: none; }
+  .screen { position: relative; background: #152b24; border-block: 1px solid var(--line); isolation: isolate; }
+  #arena { display: block; width: 100%; aspect-ratio: 800 / 460; }
+  #arena:focus-visible { outline-offset: -4px; }
+  .crt .screen::after {
+    content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 42%, #06120ba8 100%),
+      repeating-linear-gradient(0deg, #030e0638 0 1px, transparent 1px 4px);
+    box-shadow: inset 0 0 2rem #a5e89b2e;
+  }
+  .round-card { z-index: 2; position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  .round-card > div {
+    pointer-events: auto; text-align: center; background: #11241d; border: 1px solid #719279;
+    border-radius: 10px; padding: clamp(.7rem, 2.5vw, 1.45rem) clamp(.75rem, 3vw, 1.9rem); width: min(70%, 24rem);
+  }
+  .round-card h2 { font-size: clamp(1.15rem, 3.8vw, 2.18rem); letter-spacing: -.035em; line-height: 1.05; }
+  .round-card p { margin: .45rem 0 .7rem; color: var(--muted); font-size: clamp(.75rem, 2vw, .93rem); }
+  .round-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem; }
+  .arena-bar { display: flex; justify-content: space-between; align-items: center; gap: .5rem 1rem; flex-wrap: wrap; min-height: 48px; padding: .4rem clamp(.65rem, 2.3vw, 1.25rem); }
+  .arena-bar > strong { font: 750 .76rem/1.2 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+  .arena-bar .event { color: var(--muted); font-size: .8rem; font-weight: 650; }
+  .arena-bar .event.warning { color: var(--orange); }
+  .side { padding: .25rem 0; }
+  .side h2 { font-size: 1.33rem; letter-spacing: -.03em; line-height: 1.15; }
+  .side p { color: var(--muted); margin-top: .52rem; font-size: .89rem; }
+  .pickup-help { display: grid; gap: .35rem; margin-top: .65rem; }
+  .pickup-help span { color: var(--muted); font-size: .84rem; }
+  .pickup-help b { color: #92f8ad; }
+  .pickup-help span + span b { color: #fbe18b; }
+  .side .quiet { display: flex; justify-content: space-between; align-items: center; gap: .7rem; width: 100%; margin-block: 1.15rem; text-align: left; }
+  kbd { font: .73rem/1 var(--mono); padding: .2rem .26rem; border: 1px solid #60786a; border-radius: 3px; white-space: nowrap; color: var(--text); }
+  .key-help { border-top: 1px solid #3c5549; padding-top: .65rem; }
+  .key-help p { display: flex; justify-content: space-between; align-items: baseline; gap: .4rem; }
+  .key-help span { display: inline-flex; align-items: center; gap: .22rem; }
+  .touch { display: none; align-items: center; justify-content: space-between; gap: .7rem; padding: .6rem .75rem .8rem; }
+  .touch p { max-width: 17ch; text-align: center; color: var(--muted); font-size: .74rem; }
+  .stick, .fire { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .stick {
+    position: relative; flex: 0 0 76px; width: 76px; height: 76px; border-radius: 50%;
+    border: 1px solid #708f7b; background: #203b30;
+  }
+  .stick::before { content: ""; position: absolute; inset: 8px; border: 1px dashed #708f7b; border-radius: 50%; }
+  .stick b { position: absolute; top: calc(50% - 15px); left: calc(50% - 15px); width: 30px; height: 30px; border-radius: 50%; background: #a7c89d; }
+  .fire { border: 1px solid #a6bb6f; border-radius: 50%; width: 72px; height: 72px; flex: 0 0 72px; background: var(--lime); color: #192b25; font-weight: 850; letter-spacing: .035em; }
+  .fire.held { background: #a7bd6d; }
+  dialog { width: min(92%, 30rem); max-height: 95dvh; padding: 1.3rem; border: 1px solid #6e8a78; border-radius: 12px; background: var(--panel); color: var(--text); }
+  dialog::backdrop { background: #08120ed4; }
+  dialog h2 { font-size: 1.6rem; letter-spacing: -.025em; }
+  dialog p, .setting small { color: var(--muted); font-size: .88rem; }
+  .setting { display: flex; justify-content: space-between; align-items: center; gap: .8rem; min-height: 62px; padding: .48rem .1rem; border-top: 1px solid var(--line); cursor: pointer; }
+  .setting:first-of-type { margin-top: .8rem; }
+  .setting small { display: block; }
+  .setting input { margin: 0 .2rem 0 0; width: 1.25rem; height: 1.25rem; accent-color: var(--lime); cursor: pointer; }
+  .life-options { margin: .8rem 0 0; padding: .6rem .75rem .8rem; border: 1px solid var(--line); border-radius: 7px; }
+  .life-options legend { font-weight: 720; }
+  .life-options > div { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: .55rem; }
+  .life-options label { flex: 1; display: flex; gap: .4rem; align-items: center; justify-content: space-between; }
+  .life-options select { min-height: 44px; min-width: 3.2rem; border: 1px solid #779480; border-radius: 5px; background: #12271d; color: var(--text); font: inherit; }
+  dialog form { display: flex; justify-content: flex-end; margin-top: .8rem; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  @media (pointer: coarse), (max-width: 660px) { .touch { display: flex; } }
+  @media (max-width: 890px) {
+    .layout { grid-template-columns: minmax(0, 1fr); gap: .9rem; }
+    .side { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .65rem; align-items: start; }
+    .side .quiet { margin: 0; width: auto; }
+    .key-help { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+  }
+  @media (max-width: 500px) {
+    .wrap { width: calc(100% - 1.5rem); }
+    .mast .wrap { min-height: 50px; }
+    .hud { min-height: 52px; }
+    .arena-bar { min-height: 42px; }
+    .side h2 { font-size: 1.08rem; }
+    .side .quiet kbd { display: none; }
+    .landing-actions p { display: none; }
+    .round-card > div { width: min(94%, 24rem); }
+    .layout { min-height: calc(100svh - 51px); scroll-margin-top: 51px; padding-top: .55rem; }
+  }
+  @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+    .mast .wrap { min-height: 45px; }
+    .layout { min-height: calc(100svh - 46px); scroll-margin-top: 46px; padding-top: .5rem; }
+    .landing-actions { gap: .45rem; }
+    .landing-actions .primary { padding-block: .4rem; }
+    .landing-actions p { display: none; }
+    .cabinet { position: relative; }
+    .hud { min-height: 44px; }
+    .arena-bar { min-height: 32px; }
+    .screen { width: min(calc(100% - 180px), calc((100dvh - 149px) * 1.739)); margin-inline: auto; }
+    .touch { position: absolute; inset: 0; pointer-events: none; }
+    .touch > p { display: none; }
+    .stick, .fire { pointer-events: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hull i { transition: none !important; }
+    .hull.damaged { animation: none; }
+  }
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <a class="back" href="index.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>
+      Tank Lab
+    </a>
+    <button class="gear" id="settings-button" type="button" aria-label="Settings" aria-haspopup="dialog" title="Settings">
+      <!--
+        Lucide Settings icon. ISC License.
+        Copyright (c) 2026 Lucide Icons and Contributors
+
+        Permission to use, copy, modify, and/or distribute this software for any
+        purpose with or without fee is hereby granted, provided that the above
+        copyright notice and this permission notice appear in all copies.
+
+        THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+        WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+        MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+        ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+        WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+        ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+        OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+      -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.319-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831 2.34 2.34 0 0 1 2.33-4.033 2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>
+      </svg>
+    </button>
+  </div>
+</header>
+<main>
+  <div class="layout wrap" id="duel">
+    <section class="cabinet" aria-label="Tank game">
+      <div class="hud">
+        <div class="competitor">
+          <div class="hull-label"><strong>You</strong><span class="hull-value" aria-hidden="true">3 / 3</span></div>
+          <span class="hull" id="player-hull" role="meter" aria-label="Your hull" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i class="drain"></i><i class="fill"></i></span>
+        </div>
+        <div class="clock"><span id="timer" aria-label="Time remaining">1:15</span><small id="period">Level 1</small></div>
+        <div class="competitor">
+          <div class="hull-label"><strong id="rival-label">Rival</strong><span class="hull-value" aria-hidden="true">3 / 3</span></div>
+          <span class="hull" id="rival-hull" role="meter" aria-label="Rival hull" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i class="drain"></i><i class="fill"></i></span>
+        </div>
+      </div>
+      <div class="screen">
+        <canvas id="arena" width="800" height="460" aria-label="Top-down tank arena. Lime rails bounce shots and steel blocks stop them." tabindex="0">This game needs Canvas 2D.</canvas>
+        <section class="landing" id="title-screen" aria-labelledby="title">
+          <h1 class="sr-only" id="title">Tank</h1>
+          <canvas id="poster" aria-hidden="true"></canvas>
+          <noscript><p>Tank requires JavaScript.</p></noscript>
+          <div class="landing-actions">
+            <p>Bank shots around cover. Beat the boss on level 3.</p>
+            <button type="button" class="primary" id="start">Play Tank</button>
+          </div>
+        </section>
+        <div class="round-card" id="round-card" hidden>
+          <div>
+            <h2 id="round-title">Pinball Foundry</h2>
+            <p id="round-copy"></p>
+            <div class="round-actions">
+              <button type="button" class="primary" id="play">Continue</button>
+              <button type="button" class="quiet" id="intermission-restart" hidden>Restart</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="arena-bar"><strong id="arena-name">Pinball Foundry</strong><span class="event" id="event" role="status">Ready to play</span></div>
+      <div class="touch" aria-label="Touch controls">
+        <div class="stick" id="stick" aria-label="Drag to steer"><b aria-hidden="true"></b></div>
+        <p>Drag to steer<br>Tap or hold Fire</p>
+        <button class="fire" id="fire" type="button">Fire</button>
+      </div>
+    </section>
+    <aside class="side" aria-label="How to play">
+      <div>
+        <h2>Use the rails</h2>
+        <p>Lime rails bounce a shell once. Steel stops it. An orange dashed line means the rival is lining up a shot.</p>
+        <p>Clear the arena to advance. If time runs out, the side with the higher share of hull wins. The boss must be defeated.</p>
+        <div class="pickup-help">
+          <span><b>Repair</b> restores one life.</span>
+          <span><b>Overdrive</b> speeds up fire for 7 seconds.</span>
+          <span>At one life, pickups are more likely on your side.</span>
+        </div>
+      </div>
+      <button type="button" class="quiet" id="restart">Restart <kbd aria-hidden="true">R</kbd></button>
+      <div class="key-help">
+        <p>Drive and aim <span><kbd>WASD</kbd> or <kbd>Arrow keys</kbd></span></p>
+        <p>Fire <kbd>Space</kbd></p>
+        <p>Pause or resume <kbd>Esc</kbd></p>
+      </div>
+    </aside>
+  </div>
+</main>
+<dialog id="settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Settings</h2>
+  <p>Opening settings pauses the duel.</p>
+  <fieldset class="life-options" aria-describedby="life-help">
+    <legend>Starting life</legend>
+    <p id="life-help">Changes apply on the next level or restart. The boss starts with three extra lives.</p>
+    <div>
+      <label>Your tank <select data-setting="playerLife"></select></label>
+      <label>Rival <select data-setting="rivalLife"></select></label>
+    </div>
+  </fieldset>
+  <label class="setting"><span><strong>CRT emulation</strong><small>Add scan lines and darkened corners to the arena.</small></span><input type="checkbox" data-setting="crt"></label>
+  <label class="setting"><span><strong>Impact effects</strong><small>Show color flashes and a small shake on hits.</small></span><input type="checkbox" data-setting="impact" checked></label>
+  <label class="setting"><span><strong>Keep aiming guide</strong><small>Leave the shot path visible past the first 12 seconds.</small></span><input type="checkbox" data-setting="guide"></label>
+  <label class="setting"><span><strong>Sound effects</strong><small>Hear shots, bounces, and warnings.</small></span><input type="checkbox" data-setting="sound"></label>
+  <form method="dialog"><button class="primary" type="submit">Done</button></form>
+</dialog>
+
+<script>
+  const byId = (id) => document.getElementById(id);
+  const canvas = byId("arena");
+  const ctx = canvas.getContext("2d");
+  const WIDTH = 800;
+  const HEIGHT = 460;
+  const STARTING_LIFE = 3;
+  const MAX_STARTING_LIFE = 9;
+  const OVERDRIVE_SECONDS = 7;
+  const RADIUS = 17;
+  const SHELL_RADIUS = 3.8;
+  const SHELL_SPEED = 620;
+  const MAX_RANGE = 1350;
+  const STEP = 1 / 120;
+  const PLAYER = "#d9ef98";
+  const RIVAL = "#ffae7b";
+  const BOSS = "#ff91af";
+
+  const cornerBlocks = [
+    { x: 67, y: 80, w: 113, h: 34 },
+    { x: 69, y: 362, w: 101, h: 34 },
+    { x: 620, y: 83, w: 102, h: 34 },
+    { x: 630, y: 351, w: 104, h: 34 }
+  ];
+  const arenas = [
+    { name: "Pinball Foundry", cover: [{ x: 371, y: 144, w: 59, h: 185 }, { x: 476, y: 375, w: 48, h: 33 }] },
+    { name: "Crosscut Yard", cover: [{ x: 269, y: 130, w: 193, h: 40 }, { x: 357, y: 285, w: 152, h: 44 }] },
+    { name: "Splinter Mill", cover: [{ x: 278, y: 79, w: 46, h: 149 }, { x: 439, y: 222, w: 51, h: 161 }, { x: 331, y: 270, w: 67, h: 39 }] },
+    { name: "Switchback", cover: [{ x: 306, y: 146, w: 61, h: 160 }, { x: 423, y: 82, w: 71, h: 76 }, { x: 430, y: 340, w: 89, h: 41 }] }
+  ];
+  const rails = [
+    { x: 185, y: 16, w: 456, h: 13, bank: true },
+    { x: 222, y: 431, w: 356, h: 13, bank: true }
+  ];
+  const borders = [
+    { x: 0, y: 0, w: WIDTH, h: 16 },
+    { x: 0, y: HEIGHT - 16, w: WIDTH, h: 16 },
+    { x: 0, y: 0, w: 16, h: HEIGHT },
+    { x: WIDTH - 16, y: 0, w: 16, h: HEIGHT }
+  ];
+  const playerSpawns = [[125, 202], [187, 251], [136, 311]];
+  const rivalSpawns = [[630, 161], [663, 236], [628, 313]];
+  const patrols = [
+    [[541, 158], [730, 158], [696, 224], [562, 213]],
+    [[719, 241], [559, 241], [570, 180], [712, 181]],
+    [[545, 282], [578, 318], [735, 318], [726, 271]]
+  ];
+  const pickupSpots = [[112, 155], [195, 197], [242, 255], [110, 284], [224, 324], [560, 146], [707, 158], [570, 224], [723, 250], [560, 315], [701, 316]];
+  const pickupColors = { repair: "#92f8ad", overdrive: "#fbe18b" };
+
+  const keys = new Set();
+  const driveCodes = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"]);
+  const touch = { x: 0, y: 0, stick: null, fire: null };
+  const preferences = { crt: false, guide: false, sound: false, impact: true, playerLife: STARTING_LIFE, rivalLife: STARTING_LIFE };
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const settingDialog = byId("settings");
+  const pauseReasons = new Set();
+  const hullMeters = [byId("player-hull"), byId("rival-hull")];
+  let state;
+  let timeDebt = 0;
+  let lastFrame;
+  let audio;
+  let redraw = true;
+  let floor;
+
+  function loadPreferences() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("ricochet-rally-settings") || "{}");
+      for (const [key, defaultValue] of Object.entries(preferences)) {
+        const value = saved?.[key];
+        if (typeof defaultValue === "boolean" && typeof value === "boolean") preferences[key] = value;
+        if (Number.isInteger(value) && value >= 1 && value <= MAX_STARTING_LIFE && typeof defaultValue === "number") preferences[key] = value;
+      }
+    } catch {
+      // The game still works when browser storage is unavailable.
+    }
+    for (const input of settingDialog.querySelectorAll("[data-setting]")) {
+      const key = input.dataset.setting;
+      const lifePicker = input.tagName === "SELECT";
+      if (lifePicker) {
+        for (let life = 1; life <= MAX_STARTING_LIFE; life++) input.add(new Option(life, life));
+        input.value = preferences[key];
+      } else {
+        input.checked = preferences[key];
+      }
+      input.addEventListener("change", () => {
+        preferences[key] = lifePicker ? Number(input.value) : input.checked;
+        applyPreferences();
+        try {
+          localStorage.setItem("ricochet-rally-settings", JSON.stringify(preferences));
+        } catch {
+          // Settings remain active for the current page.
+        }
+        if (key === "sound" && input.checked) {
+          enableAudio();
+          sound("bounce");
+        }
+      });
+    }
+    applyPreferences();
+  }
+
+  function applyPreferences() {
+    document.body.classList.toggle("crt", preferences.crt);
+    document.body.classList.toggle("quiet-effects", !preferences.impact);
+    redraw = true;
+  }
+
+  function enableAudio() {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!preferences.sound || !Audio) return;
+    try {
+      audio ||= new Audio();
+      if (audio.state === "suspended") audio.resume().catch(() => {});
+    } catch {
+      // Audio is optional if the device cannot start an audio context.
+    }
+  }
+
+  function sound(type) {
+    if (!preferences.sound || audio?.state !== "running") return;
+    const voices = {
+      shot: [230, 88, .085, "triangle", .12],
+      bounce: [1050, 615, .11, "sine", .12],
+      hit: [155, 45, .14, "triangle", .18],
+      warning: [400, 620, .10, "square", .045],
+      pickup: [370, 820, .17, "sine", .13]
+    };
+    const [first, last, duration, wave, volume] = voices[type];
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    const start = audio.currentTime;
+    oscillator.type = wave;
+    oscillator.frequency.setValueAtTime(first, start);
+    oscillator.frequency.exponentialRampToValueAtTime(last, start + duration);
+    gain.gain.setValueAtTime(volume, start);
+    gain.gain.exponentialRampToValueAtTime(.001, start + duration);
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration);
+  }
+
+  function tank(x, y, angle, color, maxHp) {
+    return { x, y, angle, color, vx: 0, vy: 0, hp: maxHp, maxHp, cooldown: 0, hurt: 0, recoil: 0, boostedUntil: 0 };
+  }
+
+  function choose(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function newRound(phase = "playing", level = 1) {
+    clearInput();
+    pauseReasons.delete("manual");
+    pauseReasons.delete("background");
+    timeDebt = 0;
+    const arena = state?.phase === "ready" && level === 1
+      ? state.arena
+      : choose(arenas.filter((entry) => entry !== state?.arena));
+    const steel = [...cornerBlocks, ...arena.cover];
+    const boss = level === 3;
+    const count = level === 2 ? 2 : level >= 4 ? 3 : 1;
+    const healthBonus = boss ? 3 : Math.min(4, Math.max(0, Math.floor((level - 4) / 2)));
+    const spawnOffset = Math.floor(Math.random() * rivalSpawns.length);
+    const pace = level - 1;
+    const rivals = Array.from({ length: count }, (_, index) => {
+      const slot = (spawnOffset + index) % rivalSpawns.length;
+      const [x, y] = rivalSpawns[slot];
+      return {
+        ...tank(x, y, 0, boss ? BOSS : RIVAL, preferences.rivalLife + healthBonus),
+        boss, patrol: patrols[slot], waypoint: Math.floor(Math.random() * patrols[slot].length), blockedFor: 0,
+        windup: boss ? .48 : .27 + .38 * Math.exp(-.23 * pace),
+        recovery: boss ? .82 : .37 + 1.12 * Math.exp(-.24 * pace),
+        speed: boss ? 75 : 118 - 48 * Math.exp(-.16 * pace),
+        nextShot: 1.25 + index * .54 + Math.random() * .34,
+        warning: null, burst: null
+      };
+    });
+    state = {
+      phase, level, arena, boss, walls: [...steel, ...rails, ...borders], elapsed: 0, notice: "", noticeUntil: 0,
+      player: tank(...choose(playerSpawns), Math.PI, PLAYER, preferences.playerLife), rivals,
+      shells: [], sparks: [], impacts: [], pickup: null, drops: 0, nextDrop: 8, dropAfter: 8
+    };
+    floor = buildFloor(steel);
+    redraw = true;
+    renderRoundCard();
+    updateHud(true);
+  }
+
+  function startLevel(level = 1) {
+    enableAudio();
+    newRound("playing", level);
+    byId("duel").scrollIntoView();
+    canvas.focus({ preventScroll: true });
+  }
+
+  function renderRoundCard() {
+    const { phase } = state;
+    const paused = phase === "playing" && isPaused();
+    byId("title-screen").hidden = phase !== "ready";
+    canvas.tabIndex = phase === "ready" ? -1 : 0;
+    byId("round-card").hidden = phase === "ready" || (phase === "playing" && !paused);
+    byId("intermission-restart").hidden = phase !== "cleared";
+    if (phase === "cleared") {
+      byId("round-title").textContent = `Level ${state.level} clear`;
+      const next = state.level === 2 ? "Next is the rapid-fire boss." : state.level === 3 ? "The boss is down. Rival squads are next." : "The next arena is ready.";
+      byId("round-copy").textContent = `${next} Enter to continue · Esc to restart`;
+      byId("play").textContent = `Play level ${state.level + 1}`;
+    } else if (phase === "finished") {
+      byId("round-title").textContent = state.result;
+      byId("round-copy").textContent = state.resultDetail;
+      byId("play").textContent = "Restart at level 1";
+    } else if (paused) {
+      byId("round-title").textContent = "Duel paused";
+      byId("round-copy").textContent = "Resume when you’re ready.";
+      byId("play").textContent = "Resume";
+    }
+  }
+
+  function rivalHull() {
+    return state.rivals.reduce((total, rival) => ({ hp: total.hp + rival.hp, maxHp: total.maxHp + rival.maxHp }), { hp: 0, maxHp: 0 });
+  }
+
+  function updateHud(reset = false) {
+    const overtime = !state.boss && state.elapsed >= 75;
+    const remaining = Math.max(0, Math.ceil((state.boss || overtime ? 90 : 75) - state.elapsed));
+    const clock = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
+    if (byId("timer").textContent !== clock) byId("timer").textContent = clock;
+    const period = overtime ? "Sudden death" : state.boss ? "Level 3 · Boss" : `Level ${state.level}`;
+    if (byId("period").textContent !== period) byId("period").textContent = period;
+    if (reset) {
+      const caption = state.boss ? "Boss" : state.rivals.length > 1 ? "Rivals" : "Rival";
+      byId("rival-label").textContent = caption;
+      byId("arena-name").textContent = state.arena.name;
+      hullMeters[1].setAttribute("aria-label", `${caption} hull`);
+    }
+    const players = [state.player, rivalHull()];
+    for (const [index, meter] of hullMeters.entries()) {
+      const { hp, maxHp } = players[index];
+      if (!reset && meter.dataset.hp === String(hp)) continue;
+      const damaged = !reset && hp < Number(meter.dataset.hp);
+      meter.classList.toggle("reset", reset);
+      meter.classList.remove("damaged");
+      meter.dataset.hp = hp;
+      meter.setAttribute("aria-valuemax", maxHp);
+      meter.setAttribute("aria-valuenow", hp);
+      meter.style.setProperty("--level", hp / maxHp);
+      meter.previousElementSibling.querySelector(".hull-value").textContent = `${hp} / ${maxHp}`;
+      if (damaged) {
+        void meter.offsetWidth;
+        meter.classList.add("damaged");
+      }
+    }
+    const warning = state.phase === "playing" && !isPaused() && state.rivals.some((rival) => rival.hp > 0 && (rival.warning || rival.burst));
+    let message = "Ready to play";
+    if (state.phase === "finished") message = state.result;
+    else if (state.phase === "cleared") message = `Level ${state.level} clear`;
+    else if (isPaused() && state.phase === "playing") message = "Paused";
+    else if (warning) message = state.boss ? "Incoming rapid fire" : "Incoming shot";
+    else if (state.noticeUntil > state.elapsed) message = state.notice;
+    else if (state.phase === "playing") {
+      if (overtime) message = "Next hit wins";
+      else if (state.pickup) message = state.pickup.type === "repair" ? "Repair available" : "Overdrive available";
+      else if (state.player.boostedUntil > state.elapsed) message = `Overdrive · ${Math.ceil(state.player.boostedUntil - state.elapsed)}s`;
+      else if (state.boss) message = "Defeat the rapid-fire boss";
+      else if (state.elapsed < 12) message = "Steer to line up a shot";
+      else message = `${state.rivals.filter((rival) => rival.hp > 0).length} remaining`;
+    }
+    const event = byId("event");
+    if (event.textContent !== message) event.textContent = message;
+    event.classList.toggle("warning", Boolean(warning));
+  }
+
+  function say(message) {
+    state.notice = message;
+    state.noticeUntil = state.elapsed + 1.35;
+  }
+
+  // Tanks use circular footprints and resolve one axis at a time so they slide along walls.
+  function overlapsWall(x, y, wall) {
+    const nearestX = Math.max(wall.x, Math.min(x, wall.x + wall.w));
+    const nearestY = Math.max(wall.y, Math.min(y, wall.y + wall.h));
+    return (x - nearestX) ** 2 + (y - nearestY) ** 2 < RADIUS ** 2;
+  }
+
+  function moveTank(body, others, x, y, speed, dt) {
+    const allowed = (nextX, nextY) => {
+      const blocked = others.some((other) => other.hp > 0 && (nextX - other.x) ** 2 + (nextY - other.y) ** 2 < (2 * RADIUS) ** 2);
+      return !blocked && !state.walls.some((wall) => overlapsWall(nextX, nextY, wall));
+    };
+    const blend = 1 - Math.exp(-dt * 16);
+    body.vx += (x * speed - body.vx) * blend;
+    body.vy += (y * speed - body.vy) * blend;
+    const nextX = body.x + body.vx * dt;
+    const nextY = body.y + body.vy * dt;
+    if (allowed(nextX, body.y)) body.x = nextX;
+    else body.vx = 0;
+    if (allowed(body.x, nextY)) body.y = nextY;
+    else body.vy = 0;
+  }
+
+  function rayBox(x, y, dx, dy, wall) {
+    let enter = -Infinity;
+    let leave = Infinity;
+    let nx = 0;
+    let ny = 0;
+    const axes = [
+      [x, dx, wall.x - SHELL_RADIUS, wall.x + wall.w + SHELL_RADIUS],
+      [y, dy, wall.y - SHELL_RADIUS, wall.y + wall.h + SHELL_RADIUS]
+    ];
+    for (const [axis, [origin, direction, min, max]] of axes.entries()) {
+      if (Math.abs(direction) < 1e-8) {
+        if (origin < min || origin > max) return null;
+        continue;
+      }
+      const a = (min - origin) / direction;
+      const b = (max - origin) / direction;
+      if (Math.min(a, b) > enter) {
+        enter = Math.min(a, b);
+        nx = axis === 0 ? -Math.sign(direction) : 0;
+        ny = axis === 1 ? -Math.sign(direction) : 0;
+      }
+      leave = Math.min(leave, Math.max(a, b));
+      if (leave < enter) return null;
+    }
+    return enter >= 0 ? { distance: enter, nx, ny, wall } : null;
+  }
+
+  function rayTank(x, y, dx, dy, target) {
+    const ox = x - target.x;
+    const oy = y - target.y;
+    const offset = ox * dx + oy * dy;
+    const edge = ox * ox + oy * oy - (RADIUS + SHELL_RADIUS) ** 2;
+    const discriminant = offset ** 2 - edge;
+    if (edge <= 0) return { distance: 0, target };
+    if (discriminant < 0 || offset > 0) return null;
+    return { distance: -offset - Math.sqrt(discriminant), target };
+  }
+
+  function firstContact(ray, limit, targets) {
+    let closest = null;
+    for (const wall of state.walls) {
+      const hit = rayBox(ray.x, ray.y, ray.dx, ray.dy, wall);
+      if (hit && hit.distance <= limit && (!closest || hit.distance < closest.distance)) closest = hit;
+    }
+    for (const target of targets) {
+      if (target.hp <= 0) continue;
+      const hit = rayTank(ray.x, ray.y, ray.dx, ray.dy, target);
+      if (hit && hit.distance <= limit && (!closest || hit.distance < closest.distance)) closest = hit;
+    }
+    return closest;
+  }
+
+  function muzzle(body, angle = body.angle) {
+    return { x: body.x, y: body.y, dx: Math.cos(angle), dy: Math.sin(angle) };
+  }
+
+  function advance(ray, distance) {
+    ray.x += ray.dx * distance;
+    ray.y += ray.dy * distance;
+  }
+
+  function reflect(ray, contact) {
+    const dot = ray.dx * contact.nx + ray.dy * contact.ny;
+    ray.dx -= 2 * dot * contact.nx;
+    ray.dy -= 2 * dot * contact.ny;
+    advance(ray, .03);
+  }
+
+  // The aiming guide and bot use the same wall and tank contacts as moving shells.
+  function shotPath(body, angle, targets, range = MAX_RANGE) {
+    const ray = muzzle(body, angle);
+    const points = [[ray.x, ray.y]];
+    let contact = null;
+    let banked = false;
+    for (let leg = 0; leg < 2 && range > 0; leg++) {
+      contact = firstContact(ray, range, targets);
+      const distance = contact ? contact.distance : range;
+      advance(ray, distance);
+      points.push([ray.x, ray.y]);
+      if (!contact?.wall?.bank || banked) break;
+      banked = true;
+      range -= distance;
+      reflect(ray, contact);
+    }
+    return { points, contact, banked };
+  }
+
+  function fireShell(body, angle = body.angle) {
+    if (body.cooldown > 0) return;
+    const ray = muzzle(body, angle);
+    // Resolve the barrel segment too so a tank against a wall cannot shoot through it.
+    const targets = body === state.player ? state.rivals : [state.player];
+    const exitDistance = 24;
+    const contact = firstContact(ray, exitDistance, targets);
+    if (!contact) advance(ray, exitDistance);
+    state.shells.push({ ...ray, owner: body, targets, banked: false, remaining: MAX_RANGE, trail: [] });
+    body.cooldown = body.boss ? .115 : body.boostedUntil > state.elapsed ? .25 : .55;
+    body.recoil = .12;
+    sound("shot");
+  }
+
+  function spark(x, y, color, count) {
+    const reduce = reducedMotion.matches || !preferences.impact;
+    for (let i = 0; i < (reduce ? Math.min(count, 3) : count); i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 31 + 118 * Math.random();
+      state.sparks.push({ x, y, color, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: .16 + Math.random() * .18 });
+    }
+  }
+
+  function moveShell(shell, dt) {
+    let step = Math.min(shell.remaining, SHELL_SPEED * dt);
+    shell.trail.push([shell.x, shell.y]);
+    if (shell.trail.length > 8) shell.trail.shift();
+    while (step > 0) {
+      const contact = firstContact(shell, step, shell.targets);
+      const distance = contact ? contact.distance : step;
+      advance(shell, distance);
+      shell.remaining -= distance;
+      step -= distance;
+      if (!contact) break;
+      if (contact.target) {
+        hitTank(shell, contact.target);
+        return false;
+      }
+      if (contact.wall.bank && !shell.banked) {
+        shell.banked = true;
+        shell.trail.push([shell.x, shell.y]);
+        spark(shell.x, shell.y, "#e8fbad", 11);
+        reflect(shell, contact);
+        sound("bounce");
+      } else {
+        spark(shell.x, shell.y, "#bacbbc", 5);
+        return false;
+      }
+    }
+    return shell.remaining > 0;
+  }
+
+  function hitTank(shell, target) {
+    target.hp--;
+    target.hurt = .24;
+    const color = target === state.player ? "#ff795d" : "#c7ff6b";
+    if (preferences.impact && !reducedMotion.matches) {
+      state.impacts.push({ x: shell.x, y: shell.y, dx: shell.dx ?? 1, dy: shell.dy ?? 0, color, age: 0 });
+      spark(shell.x, shell.y, color, 23);
+      spark(shell.x, shell.y, "#fff2be", 9);
+    } else {
+      spark(shell.x, shell.y, color, 3);
+    }
+    sound("hit");
+    if (target.hp === 1) state.nextDrop = Math.max(state.dropAfter, Math.min(state.nextDrop, state.elapsed + .8));
+    const playerScored = target !== state.player;
+    say(playerScored ? (shell.banked ? "Bank shot landed" : target.boss ? "Boss hit" : "Rival hit") : "You took a hit");
+    if ((!playerScored && target.hp === 0) || state.rivals.every((rival) => rival.hp === 0) || (!state.boss && state.elapsed >= 75)) {
+      endRound(playerScored ? "win" : "loss", "hit");
+    }
+  }
+
+  function endRound(result, cause) {
+    state.phase = result === "win" ? "cleared" : "finished";
+    for (const rival of state.rivals) {
+      rival.warning = null;
+      rival.burst = null;
+    }
+    state.result = result === "draw" ? "Draw" : "Run over";
+    if (cause === "hit") state.resultDetail = !state.boss && state.elapsed >= 75 ? "A hit decided sudden death." : "Your tank ran out of hull.";
+    else if (state.boss) state.resultDetail = "The boss survived the time limit.";
+    else state.resultDetail = result === "draw" ? "The level ended in a tie." : "The rival side had a higher share of hull left.";
+    clearInput();
+    renderRoundCard();
+    updateHud();
+    if (document.activeElement === canvas || document.activeElement === document.body) byId("play").focus({ preventScroll: true });
+  }
+
+  function aimBot(rival) {
+    const { player } = state;
+    const direct = Math.atan2(player.y - rival.y, player.x - rival.x);
+    const candidates = [direct, ...rails.map((rail, index) => {
+      const surface = index === 0 ? rail.y + rail.h + SHELL_RADIUS : rail.y - SHELL_RADIUS;
+      return Math.atan2(2 * surface - player.y - rival.y, player.x - rival.x);
+    })];
+    for (const [index, angle] of candidates.entries()) {
+      const path = shotPath(rival, angle, [player]);
+      if (path.contact?.target === player && path.banked === (index > 0)) return angle;
+    }
+    return null;
+  }
+
+  function scheduleBotShot(rival) {
+    const boosted = rival.boostedUntil > state.elapsed;
+    rival.nextShot = state.elapsed + rival.recovery * (boosted ? .5 : 1) + Math.random() * .35;
+  }
+
+  function updateBot(rival, dt) {
+    const { elapsed, player } = state;
+    const others = [player, ...state.rivals.filter((other) => other !== rival)];
+    if (rival.warning || rival.burst) {
+      moveTank(rival, others, 0, 0, 0, dt);
+      if (rival.warning && elapsed >= rival.warning.until) {
+        rival.warning = null;
+        if (rival.boss) rival.burst = { shots: 0, next: elapsed };
+        else {
+          fireShell(rival);
+          scheduleBotShot(rival);
+        }
+      }
+      const burst = rival.burst;
+      if (burst && elapsed >= burst.next) {
+        const spread = [0, -.085, .085];
+        fireShell(rival, rival.angle + spread[burst.shots]);
+        burst.shots++;
+        if (burst.shots === spread.length) {
+          rival.burst = null;
+          scheduleBotShot(rival);
+        } else {
+          burst.next = elapsed + .15;
+        }
+      }
+      return;
+    }
+
+    if (elapsed >= rival.nextShot) {
+      const angle = aimBot(rival);
+      if (angle !== null) {
+        rival.angle = angle;
+        rival.warning = { until: elapsed + rival.windup };
+        sound("warning");
+        return;
+      }
+      rival.nextShot = elapsed + .24;
+    }
+
+    const pickup = state.pickup;
+    const chasePickup = pickup?.x > WIDTH / 2 && (
+      (pickup.type === "repair" && rival.hp < rival.maxHp) ||
+      (pickup.type === "overdrive" && rival.hp === 1)
+    );
+    const [x, y] = chasePickup ? [pickup.x, pickup.y] : rival.patrol[rival.waypoint];
+    const offsetX = x - rival.x;
+    const offsetY = y - rival.y;
+    const distance = Math.hypot(offsetX, offsetY);
+    if (distance < 9 || rival.blockedFor > .7) {
+      rival.waypoint = (rival.waypoint + 1) % rival.patrol.length;
+      rival.blockedFor = 0;
+      return;
+    }
+    const previousX = rival.x;
+    const previousY = rival.y;
+    moveTank(rival, others, offsetX / distance, offsetY / distance, rival.speed, dt);
+    rival.blockedFor = Math.hypot(rival.x - previousX, rival.y - previousY) < .12 ? rival.blockedFor + dt : 0;
+    rival.angle = Math.atan2(offsetY, offsetX);
+  }
+
+  function rollPickup(elapsed, player, rivals) {
+    const playerCritical = player.hp === 1;
+    const rivalCritical = rivals.some((rival) => rival.hp === 1);
+    const criticalSides = [];
+    if (playerCritical) criticalSides.push("player");
+    if (rivalCritical) criticalSides.push("rivals");
+    const critical = criticalSides.length > 0;
+
+    // A missed roll does not consume a drop. The cooldown still limits successful drops.
+    state.nextDrop = elapsed + 2.5 + Math.random() * 1.5;
+    if (Math.random() >= (critical ? .82 : .30)) return;
+    const side = critical && Math.random() < .88 ? choose(criticalSides) : null;
+    const bodies = [player, ...rivals];
+    const isPlayerSide = (x) => x < WIDTH / 2;
+    const available = pickupSpots.filter(([x, y]) =>
+      bodies.every((body) => Math.hypot(x - body.x, y - body.y) > 54)
+    );
+    const preferred = available.filter(([x]) => side === null || isPlayerSide(x) === (side === "player"));
+    const spot = choose(preferred.length ? preferred : available);
+    if (!spot) return;
+    const [x, y] = spot;
+    const nearbyTeam = isPlayerSide(x) ? [player] : rivals;
+    const canRepair = nearbyTeam.some((body) => body.hp < body.maxHp);
+    const type = Math.random() < (canRepair && side ? .70 : .5) ? "repair" : "overdrive";
+    state.pickup = { x, y, type: !canRepair && side ? "overdrive" : type, expires: elapsed + 12 };
+    state.drops++;
+    state.dropAfter = elapsed + 18 + Math.random() * 8;
+    state.nextDrop = state.dropAfter;
+  }
+
+  function updatePickup() {
+    const { elapsed, player } = state;
+    const rivals = state.rivals.filter((rival) => rival.hp > 0);
+    if (state.pickup && (elapsed >= state.pickup.expires || (!state.boss && elapsed >= 75))) state.pickup = null;
+    if (!state.pickup && state.drops < 2 && elapsed < (state.boss ? 90 : 75) && elapsed >= state.nextDrop) {
+      rollPickup(elapsed, player, rivals);
+    }
+    const pickup = state.pickup;
+    if (!pickup) return;
+    const repair = pickup.type === "repair";
+    for (const body of [player, ...rivals]) {
+      if (Math.hypot(pickup.x - body.x, pickup.y - body.y) > RADIUS + 14) continue;
+      if (repair && body.hp === body.maxHp) continue;
+      if (repair) body.hp++;
+      else {
+        body.boostedUntil = elapsed + OVERDRIVE_SECONDS;
+        body.cooldown = Math.min(body.cooldown, .25);
+      }
+      state.pickup = null;
+      spark(pickup.x, pickup.y, pickupColors[pickup.type], 12);
+      say(body === player ? (repair ? "Repaired one life" : "Overdrive active") : (repair ? "Rival repaired one life" : "Rival has overdrive"));
+      sound("pickup");
+      break;
+    }
+  }
+
+  function update(dt) {
+    state.elapsed += dt;
+    const { player, rivals } = state;
+    for (const body of [player, ...rivals]) {
+      body.cooldown = Math.max(0, body.cooldown - dt);
+      body.hurt = Math.max(0, body.hurt - dt);
+      body.recoil = Math.max(0, body.recoil - dt);
+    }
+
+    if (!state.boss && state.elapsed >= 75) {
+      const opponents = rivalHull();
+      const difference = player.hp * opponents.maxHp - opponents.hp * player.maxHp;
+      if (difference !== 0) {
+        endRound(difference > 0 ? "win" : "loss", "time");
+        return;
+      }
+    }
+    if (state.elapsed >= 90) {
+      endRound(state.boss ? "loss" : "draw", "time");
+      return;
+    }
+
+    const direction = (codes) => Number(codes.some((code) => keys.has(code)));
+    const keyX = direction(["KeyD", "ArrowRight"]) - direction(["KeyA", "ArrowLeft"]);
+    const keyY = direction(["KeyS", "ArrowDown"]) - direction(["KeyW", "ArrowUp"]);
+    const x = keyX || keyY ? keyX : touch.x;
+    const y = keyX || keyY ? keyY : touch.y;
+    const strength = Math.hypot(x, y);
+    if (strength > .12) player.angle = Math.atan2(y, x);
+    const aimScale = strength > .12 ? Math.max(1, strength) : Infinity;
+    moveTank(player, rivals, x / aimScale, y / aimScale, 174, dt);
+    if (keys.has("Space") || touch.fire !== null) fireShell(player);
+    for (const rival of rivals) {
+      if (rival.hp > 0) updateBot(rival, dt);
+    }
+    updatePickup();
+
+    const live = [];
+    for (const shell of state.shells) {
+      if (moveShell(shell, dt)) live.push(shell);
+      if (state.phase !== "playing") break;
+    }
+    state.shells = live;
+  }
+
+  function line(painter, x, y, toX, toY, color, thickness = 1) {
+    painter.strokeStyle = color;
+    painter.lineWidth = thickness;
+    painter.beginPath();
+    painter.moveTo(x, y);
+    painter.lineTo(toX, toY);
+    painter.stroke();
+  }
+
+  function buildFloor(steel) {
+    const surface = document.createElement("canvas");
+    surface.width = WIDTH;
+    surface.height = HEIGHT;
+    const floor = surface.getContext("2d");
+    floor.fillStyle = "#152e25";
+    floor.fillRect(0, 0, WIDTH, HEIGHT);
+    for (let x = 0; x < WIDTH; x += 32) {
+      line(floor, x, 0, x, HEIGHT, "#83aa8e22");
+      for (let y = 0; y < HEIGHT; y += 32) {
+        floor.fillStyle = "#8fb59a45";
+        floor.fillRect(x - 1, y - 1, 2, 2);
+      }
+    }
+    for (let y = 0; y < HEIGHT; y += 32) line(floor, 0, y, WIDTH, y, "#83aa8e22");
+
+    floor.setLineDash([8, 10]);
+    line(floor, 35, 225, 311, 225, "#88a99243");
+    line(floor, 489, 225, 765, 225, "#88a99243");
+    floor.setLineDash([]);
+
+    for (const { x, y, w, h } of borders) {
+      floor.fillStyle = "#243e33";
+      floor.fillRect(x, y, w, h);
+    }
+    floor.strokeStyle = "#789783";
+    floor.lineWidth = 1.5;
+    floor.strokeRect(16, 16, WIDTH - 32, HEIGHT - 32);
+
+    for (const { x, y, w, h } of steel) {
+      floor.fillStyle = "#0b2119";
+      floor.fillRect(x + 4, y + 6, w, h);
+      floor.fillStyle = "#4e7060";
+      floor.fillRect(x, y, w, h);
+      floor.strokeStyle = "#879f89";
+      floor.strokeRect(x + .5, y + .5, w - 1, h - 1);
+      line(floor, x + 4, y + 5, x + w - 4, y + 5, "#b0c3a785", 2);
+      line(floor, x + 4, y + h - 5, x + w - 4, y + h - 5, "#24483a", 2);
+      for (const pin of [x + 8, x + w - 8]) {
+        floor.fillStyle = "#26493b";
+        floor.fillRect(pin - 1.5, y + 10, 3, 5);
+        floor.fillRect(pin - 1.5, y + h - 15, 3, 5);
+      }
+    }
+
+    for (const { x, y, w, h } of rails) {
+      floor.fillStyle = "#acbf64";
+      floor.fillRect(x, y, w, h);
+      floor.fillStyle = "#def295";
+      floor.fillRect(x, y + 3, w, h - 6);
+      floor.fillStyle = "#536832";
+      for (let tick = x + 5; tick < x + w - 2; tick += 17) floor.fillRect(tick, y + 4, 5, 5);
+    }
+    return surface;
+  }
+
+  function drawTank(body) {
+    ctx.save();
+    ctx.translate(body.x, body.y);
+    ctx.rotate(body.angle);
+    const flashing = preferences.impact && !reducedMotion.matches && body.hurt > .15 && state.phase === "playing";
+    const color = flashing ? (body === state.player ? "#ff805e" : "#e2ff9a") : body.color;
+    ctx.fillStyle = "#081b13ba";
+    ctx.fillRect(-19, -16, 43, 37);
+    ctx.fillStyle = "#132e23";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    for (const track of [-16, 8]) {
+      ctx.fillRect(-19, track, 38, 8);
+      ctx.strokeRect(-19, track, 38, 8);
+      for (let x = -15; x < 17; x += 6) line(ctx, x, track + 2, x, track + 6, color, 1.5);
+    }
+    ctx.fillStyle = color;
+    ctx.fillRect(-15, -8, 31, 16);
+    ctx.fillStyle = "#294638";
+    ctx.fillRect(-11, -5, 4, 10);
+    ctx.beginPath();
+    ctx.arc(4, 0, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = color;
+    const barrelX = 4 - body.recoil * 32;
+    if (body.boss) {
+      ctx.fillRect(barrelX, -7, 23, 4.5);
+      ctx.fillRect(barrelX, 2.5, 23, 4.5);
+      ctx.strokeStyle = "#ffddaf";
+      ctx.strokeRect(-16, -8, 25, 16);
+    } else {
+      ctx.fillRect(barrelX, -2.5, 21, 5);
+    }
+    if (body.boostedUntil > state.elapsed) {
+      ctx.strokeStyle = pickupColors.overdrive;
+      ctx.strokeRect(-21, -18, 43, 36);
+    }
+    ctx.restore();
+  }
+
+  function drawPath(path, color, width) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = "round";
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    for (const [index, [x, y]] of path.points.entries()) {
+      if (index) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (path.points.length === 3) {
+      const [x, y] = path.points[1];
+      ctx.beginPath();
+      ctx.arc(x, y, 7, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawShell(shell) {
+    ctx.strokeStyle = shell.banked ? "#eeffb780" : shell.owner.color + "78";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (const [index, [x, y]] of shell.trail.entries()) {
+      if (index) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+    }
+    ctx.lineTo(shell.x, shell.y);
+    ctx.stroke();
+    ctx.fillStyle = shell.banked ? "#f4ffc0" : shell.owner.color;
+    ctx.beginPath();
+    ctx.arc(shell.x, shell.y, SHELL_RADIUS + .35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawPickup(pickup) {
+    const { x, y, type } = pickup;
+    const color = pickupColors[type];
+    const radius = reducedMotion.matches || !preferences.impact ? 21 : 21 + 2 * Math.sin(state.elapsed * 4);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = color + "80";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#13291f";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(-13, -13, 26, 26);
+    ctx.strokeRect(-13, -13, 26, 26);
+    ctx.fillStyle = color;
+    if (type === "repair") {
+      ctx.fillRect(-7, -2, 14, 4);
+      ctx.fillRect(-2, -7, 4, 14);
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(2, -9);
+      ctx.lineTo(-7, 2);
+      ctx.lineTo(-1, 2);
+      ctx.lineTo(-2, 9);
+      ctx.lineTo(7, -3);
+      ctx.lineTo(1, -3);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawImpact(impact) {
+    const progress = Math.min(1, impact.age / .34);
+    const radius = 7 + 53 * (1 - (1 - progress) ** 2);
+    ctx.save();
+    ctx.globalAlpha = (1 - progress) * .8;
+    ctx.strokeStyle = impact.color;
+    ctx.lineWidth = 1 + 4 * (1 - progress);
+    ctx.beginPath();
+    ctx.arc(impact.x, impact.y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    if (impact.age < .11) {
+      ctx.globalAlpha = .64 * (1 - impact.age / .11);
+      ctx.fillStyle = impact.color;
+      ctx.beginPath();
+      ctx.arc(impact.x, impact.y, 17, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function render(dt) {
+    ctx.setTransform(canvas.width / WIDTH, 0, 0, canvas.height / HEIGHT, 0, 0);
+    const showImpact = preferences.impact && !reducedMotion.matches;
+    const newest = state.impacts.at(-1);
+    if (showImpact && newest && newest.age < .22) {
+      const shake = 5.5 * (1 - newest.age / .22) ** 2;
+      ctx.fillStyle = "#152e25";
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      ctx.translate(newest.dx * shake * Math.cos(newest.age * 92), newest.dy * shake * Math.cos(newest.age * 92) + shake * Math.sin(newest.age * 79) * .6);
+    }
+    ctx.drawImage(floor, 0, 0);
+    if (state.phase === "playing" && (preferences.guide || state.elapsed < 12)) {
+      const path = shotPath(state.player, state.player.angle, state.rivals, 900);
+      drawPath(path, "#def69abb", 2.6);
+    }
+    for (const rival of state.rivals) {
+      if (rival.hp > 0 && (rival.warning || rival.burst)) {
+        const path = shotPath(rival, rival.angle, []);
+        drawPath(path, rival.color, rival.boss ? 4.5 : 3.3);
+      }
+    }
+    if (state.pickup) drawPickup(state.pickup);
+    drawTank(state.player);
+    for (const rival of state.rivals) {
+      if (rival.hp > 0) drawTank(rival);
+    }
+    state.shells.forEach(drawShell);
+    for (const particle of state.sparks) {
+      particle.x += particle.vx * dt;
+      particle.y += particle.vy * dt;
+      particle.life -= dt;
+      ctx.globalAlpha = Math.min(1, Math.max(0, particle.life * 5));
+      line(ctx, particle.x, particle.y, particle.x - particle.vx * .024, particle.y - particle.vy * .024, particle.color, 2.7);
+    }
+    ctx.globalAlpha = 1;
+    state.sparks = state.sparks.filter((particle) => particle.life > 0);
+    for (const impact of state.impacts) {
+      if (showImpact) drawImpact(impact);
+      impact.age += dt;
+    }
+    state.impacts = state.impacts.filter((impact) => impact.age < .34);
+  }
+
+  function clearInput() {
+    keys.clear();
+    touch.x = 0;
+    touch.y = 0;
+    touch.stick = null;
+    touch.fire = null;
+    byId("stick").firstElementChild.style.transform = "";
+    byId("fire").classList.remove("held");
+  }
+
+  function pause(reason) {
+    if (state.phase !== "playing") return;
+    pauseReasons.add(reason);
+    clearInput();
+    timeDebt = 0;
+    renderRoundCard();
+    updateHud();
+  }
+
+  function resumeRound() {
+    pauseReasons.delete("manual");
+    pauseReasons.delete("background");
+    renderRoundCard();
+    updateHud();
+    canvas.focus({ preventScroll: true });
+  }
+
+  function isPaused() {
+    return pauseReasons.size > 0 || settingDialog.open;
+  }
+
+  function canPlay() {
+    return state.phase === "playing" && !isPaused();
+  }
+
+  function driveFromPointer(event) {
+    const stick = byId("stick");
+    const bounds = stick.getBoundingClientRect();
+    let x = event.clientX - (bounds.left + bounds.width / 2);
+    let y = event.clientY - (bounds.top + bounds.height / 2);
+    const reach = bounds.width * .31;
+    const scale = Math.max(reach, Math.hypot(x, y));
+    x /= scale;
+    y /= scale;
+    touch.x = x;
+    touch.y = y;
+    stick.firstElementChild.style.transform = `translate(${x * reach}px, ${y * reach}px)`;
+  }
+
+  function bindTouch() {
+    const stick = byId("stick");
+    const fire = byId("fire");
+    stick.addEventListener("pointerdown", (event) => {
+      if (!canPlay() || touch.stick !== null || event.button !== 0) return;
+      event.preventDefault();
+      touch.stick = event.pointerId;
+      stick.setPointerCapture(event.pointerId);
+      driveFromPointer(event);
+    });
+    stick.addEventListener("pointermove", (event) => {
+      if (touch.stick === event.pointerId) driveFromPointer(event);
+    });
+    fire.addEventListener("pointerdown", (event) => {
+      if (!canPlay() || touch.fire !== null || event.button !== 0) return;
+      event.preventDefault();
+      enableAudio();
+      touch.fire = event.pointerId;
+      fire.setPointerCapture(event.pointerId);
+      fire.classList.add("held");
+      fireShell(state.player);
+    });
+    fire.addEventListener("click", (event) => {
+      if (event.detail === 0 && canPlay()) {
+        enableAudio();
+        fireShell(state.player);
+      }
+    });
+    for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      stick.addEventListener(name, (event) => {
+        if (touch.stick !== event.pointerId) return;
+        touch.stick = null;
+        touch.x = 0;
+        touch.y = 0;
+        stick.firstElementChild.style.transform = "";
+      });
+      fire.addEventListener(name, (event) => {
+        if (touch.fire !== event.pointerId) return;
+        touch.fire = null;
+        fire.classList.remove("held");
+      });
+    }
+  }
+
+  function bindControls() {
+    byId("start").addEventListener("click", () => startLevel());
+    byId("play").addEventListener("click", () => {
+      if (state.phase === "playing") resumeRound();
+      else if (state.phase === "cleared") startLevel(state.level + 1);
+      else startLevel();
+    });
+    byId("restart").addEventListener("click", () => startLevel());
+    byId("intermission-restart").addEventListener("click", () => startLevel());
+    byId("settings-button").addEventListener("click", () => {
+      settingDialog.showModal();
+      clearInput();
+      timeDebt = 0;
+      renderRoundCard();
+      updateHud();
+    });
+    settingDialog.addEventListener("close", () => {
+      renderRoundCard();
+      updateHud();
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (settingDialog.open || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.code === "Enter" && state.phase === "cleared" && !event.repeat) {
+        if (event.target.closest?.("#intermission-restart, #restart, #settings-button, a")) return;
+        event.preventDefault();
+        startLevel(state.level + 1);
+      } else if ((event.code === "KeyR" || (event.code === "Escape" && state.phase === "cleared")) && !event.repeat) {
+        event.preventDefault();
+        startLevel();
+      } else if (event.code === "Escape" && state.phase === "playing" && !event.repeat) {
+        event.preventDefault();
+        if (pauseReasons.size) resumeRound();
+        else {
+          pause("manual");
+          byId("play").focus({ preventScroll: true });
+        }
+      } else if (canPlay() && (driveCodes.has(event.code) || event.code === "Space")) {
+        if (event.code === "Space" && event.target.closest?.("button, a, input")) return;
+        event.preventDefault();
+        keys.add(event.code);
+        if (event.code === "Space" && !event.repeat) {
+          enableAudio();
+          fireShell(state.player);
+        }
+      }
+    });
+    window.addEventListener("keyup", (event) => keys.delete(event.code));
+    window.addEventListener("blur", clearInput);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) pause("background");
+    });
+    bindTouch();
+  }
+
+  function resizeCanvas() {
+    const bounds = canvas.getBoundingClientRect();
+    const density = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(bounds.width * density));
+    canvas.height = Math.max(1, Math.round(bounds.height * density));
+    redraw = true;
+  }
+
+  const poster = byId("poster");
+  const posterCtx = poster.getContext("2d");
+  // Custom geometric letterforms keep the poster independent of installed fonts.
+  const wordmark = new Path2D(
+    "M0 0H147V29H96V147H51V29H0Z " +
+    "M157 147L217 0H270L330 147H286L276 119H209L199 147Z M220 90H265L243 31Z " +
+    "M343 0H387L454 89V0H496V147H453L385 58V147H343Z " +
+    "M516 0H561V58L621 0H676L603 68L680 147H623L561 83V147H516Z"
+  );
+
+  function drawPoster() {
+    const { width, height } = poster.getBoundingClientRect();
+    if (!width || !height) return;
+    const density = Math.min(window.devicePixelRatio || 1, 1.75);
+    poster.width = Math.round(width * density);
+    poster.height = Math.round(height * density);
+    const art = posterCtx;
+    art.setTransform(density, 0, 0, density, 0, 0);
+    const horizon = height * .5;
+    const glow = art.createRadialGradient(width / 2, horizon, 0, width / 2, horizon, Math.max(width * .68, height * .7));
+    glow.addColorStop(0, "#193c13");
+    glow.addColorStop(.52, "#0d2010");
+    glow.addColorStop(1, "#050f08");
+    art.fillStyle = glow;
+    art.fillRect(0, 0, width, height);
+
+    // Ceiling and floor share a vanishing point behind the wordmark.
+    for (const side of [-1, 1]) {
+      const edge = side < 0 ? 0 : height;
+      const interval = Math.max(width / 9, 74);
+      for (let column = -12; column <= 12; column++) {
+        const outside = width / 2 + column * interval;
+        line(art, width / 2 + column * interval * .055, horizon, outside, edge, "#80e44977", 1.5);
+      }
+      for (const depth of [.08, .12, .18, .25, .34, .46, .62, .80, .98]) {
+        const y = horizon + depth * (edge - horizon);
+        line(art, 0, y, width, y, `rgba(119, 233, 70, ${.10 + .48 * depth})`, .7 + 1.25 * depth);
+      }
+    }
+    const haze = art.createLinearGradient(0, height * .23, 0, height * .76);
+    haze.addColorStop(0, "#07130a00");
+    haze.addColorStop(.36, "#09180de8");
+    haze.addColorStop(.62, "#09180de8");
+    haze.addColorStop(1, "#07130a00");
+    art.fillStyle = haze;
+    art.fillRect(0, height * .23, width, height * .53);
+
+    // A repeatable phosphor texture keeps the artwork steady while resizing.
+    let seed = 9317;
+    const roll = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let y = 0; y < height; y += 3) {
+      art.fillStyle = y % 9 === 0 ? "#a8fb4f0e" : "#010c043f";
+      art.fillRect(0, y, width, 1);
+    }
+    for (let i = 0; i < Math.min(1450, width * 1.15); i++) {
+      const x = roll() * width;
+      const y = roll() * height;
+      const size = .45 + roll() ** 3 * 2;
+      art.fillStyle = i % 13 === 0 ? "#c0ff7aa0" : "#86ea4a46";
+      art.fillRect(x, y, size, size * .75);
+    }
+
+    const narrow = width < 650;
+    const compact = height < 320;
+    const scale = Math.min(width * (narrow ? .865 : .77) / 705, height * .37 / 190, 1.85);
+    const left = (width - 680 * scale) / 2;
+    const top = height * (compact ? .16 : .25);
+    const actionsTop = Math.max(height * (compact ? .63 : .67), top + 195 * scale + (compact ? 7 : 16));
+    poster.parentElement.style.setProperty("--actions-top", `${actionsTop}px`);
+    const drawLetters = (depth) => {
+      const widthScale = 1 - depth * .003;
+      art.setTransform(density * scale * widthScale, 0, -density * scale * .16, density * scale,
+        density * (left + depth * scale * .9 + 10 * scale), density * (top + depth * scale * 4.8));
+    };
+    for (let depth = 10; depth >= 1; depth--) {
+      drawLetters(depth);
+      art.fillStyle = depth % 2 ? "#246c19" : "#183e14";
+      art.strokeStyle = `rgba(136, 247, 62, ${.2 + (10 - depth) * .066})`;
+      art.lineWidth = 1.35;
+      art.fill(wordmark, "evenodd");
+      art.stroke(wordmark);
+    }
+    drawLetters(0);
+    const enamel = art.createLinearGradient(0, 0, 0, 147);
+    enamel.addColorStop(0, "#e0ff9a");
+    enamel.addColorStop(.26, "#b9fd5d");
+    enamel.addColorStop(1, "#74dc2c");
+    art.fillStyle = enamel;
+    art.shadowColor = "#9ef15273";
+    art.shadowBlur = 24 * density;
+    art.fill(wordmark, "evenodd");
+    art.shadowBlur = 0;
+    art.strokeStyle = "#cdff91";
+    art.lineWidth = 1.4;
+    art.stroke(wordmark);
+    art.save();
+    art.clip(wordmark, "evenodd");
+    for (let row = 0; row < 17; row++) {
+      for (let x = 0; x < 690; x += 6) {
+        art.fillStyle = row > 11 ? "#255f2266" : "#295c263c";
+        art.fillRect(x + (row % 2) * 3, 52 + row * 6, row < 5 ? 1.1 : 2.2, row < 5 ? 1.1 : 2.2);
+      }
+    }
+    for (let y = 4; y < 147; y += 4) line(art, 0, y, 680, y, "#e7ffa92f", .7);
+    art.restore();
+  }
+
+  loadPreferences();
+  newRound("ready");
+  bindControls();
+  resizeCanvas();
+  new ResizeObserver(resizeCanvas).observe(canvas);
+  drawPoster();
+  new ResizeObserver(drawPoster).observe(poster);
+
+  function frame(now) {
+    const dt = Math.min(.06, (now - (lastFrame ?? now)) / 1000);
+    lastFrame = now;
+    const playing = canPlay();
+    if (playing) {
+      timeDebt += dt;
+      while (timeDebt >= STEP && canPlay()) {
+        update(STEP);
+        timeDebt -= STEP;
+      }
+      updateHud();
+    }
+    const effectsMoving = !isPaused() && (state.sparks.length > 0 || state.impacts.length > 0);
+    if (playing || effectsMoving || redraw) {
+      render(isPaused() ? 0 : dt);
+      redraw = false;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>
