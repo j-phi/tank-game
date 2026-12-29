@@ -106,17 +106,17 @@
   .result-art { display: block; width: min(100%, 17rem); height: auto; margin: 0 auto .65rem; }
   .workshop {
     container-type: inline-size;
-    --bay-pad: clamp(.8rem, 3vw, 1.65rem);
+    --bay-pad: clamp(.6rem, 2vw, 1.05rem);
     background: #10221a;
     border-block: 1px solid var(--line);
   }
   .workshop-header {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(5rem, 37%); align-items: center;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(5rem, 21%); align-items: center;
     gap: .6rem; padding: var(--bay-pad); border-bottom: 1px solid #4b6956;
     background: repeating-linear-gradient(0deg, #b6ef9a0c 0 1px, transparent 1px 4px),
       radial-gradient(ellipse at 85% 115%, #36633e90, transparent 63%), #183128;
   }
-  .workshop-header h2 { margin-block: .35rem .55rem; font-size: clamp(1.5rem, 5vw, 2.75rem); line-height: 1; letter-spacing: -.045em; }
+  .workshop-header h2 { margin-block: .15rem .28rem; font-size: clamp(1.35rem, 4vw, 2rem); line-height: 1; letter-spacing: -.045em; }
   .workshop-clearance, .workshop-loadout dt, .preview-category {
     font: 750 .66rem/1.3 var(--mono); letter-spacing: .055em; text-transform: uppercase;
   }
@@ -136,17 +136,19 @@
   .workshop-lift::before { top: 4px; left: 4px; border-width: 1px 0 0 1px; }
   .workshop-lift::after { bottom: 4px; right: 4px; border-width: 0 1px 1px 0; }
   .workshop-lift canvas { display: block; width: 100%; height: auto; }
-  .workshop-body { display: grid; align-items: start; gap: 1rem; padding: var(--bay-pad); }
-  .workshop-instruction { margin-bottom: .75rem; color: var(--muted); font-size: .81rem; }
+  .workshop-body { display: grid; align-items: start; gap: .55rem; padding: var(--bay-pad); }
+  .layout:has(.workshop:not([hidden])) { min-height: 0; padding-block: .45rem; }
+  .layout:has(.workshop:not([hidden])) :is(.hud, .arena-bar, .controls-guide) { display: none; }
+  .cabinet:has(.landing:not([hidden])) :is(.hud, .arena-bar) { display: none; }
   .upgrade-grid {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem;
     min-inline-size: 0; border: 0; margin: 0; padding: 0;
   }
-  .upgrade-grid + .upgrade-grid { margin-top: .88rem; }
-  .upgrade-grid legend { margin-bottom: .38rem; padding: 0; color: #ebf1df; font: 720 .81rem/1.35 var(--mono); }
+  .upgrade-grid + .upgrade-grid { margin-top: .55rem; }
+  .upgrade-grid legend { margin-bottom: .28rem; padding: 0; color: #ebf1df; font: 720 .76rem/1.25 var(--mono); }
   .upgrade-grid legend svg { width: 1rem; height: 1rem; margin-right: .3rem; vertical-align: -.19rem; color: var(--lime); }
   .upgrade-option {
-    display: flex; align-items: flex-start; gap: .48rem; min-height: 60px; padding: .55rem;
+    display: flex; align-items: center; gap: .42rem; min-height: 44px; padding: .3rem .47rem;
     border: 1px solid #436252; border-radius: 6px; background: #1a3227; cursor: pointer;
   }
   .upgrade-option:hover { background: #223d2d; }
@@ -154,49 +156,95 @@
   .upgrade-option:has(:focus-visible) { outline: 2px solid var(--orange); outline-offset: 2px; }
   .upgrade-option:has(:disabled) { opacity: .58; cursor: default; }
   .upgrade-option input { flex: 0 0 auto; width: 1rem; height: 1rem; margin: .13rem 0 0; accent-color: var(--lime); scroll-margin-bottom: 4.25rem; }
-  .upgrade-option > span { display: grid; gap: .2rem; min-width: 0; }
-  .upgrade-option strong { overflow-wrap: anywhere; font-size: .84rem; line-height: 1.23; }
-  .upgrade-option small { font: .71rem/1.35 var(--mono); color: #c1d1bb; }
+  .upgrade-option > span { display: grid; gap: .09rem; min-width: 0; }
+  .upgrade-option strong { overflow-wrap: anywhere; font-size: .79rem; line-height: 1.15; }
+  .upgrade-option small { font: .655rem/1.2 var(--mono); color: #c1d1bb; }
   .upgrade-preview {
     --preview-accent: #9bd48d;
     overflow: hidden; min-width: 0; border: 1px solid #52715c; border-radius: 6px; background: #142b21;
   }
   .preview-visual {
-    display: grid; place-items: center; min-height: 90px; border-bottom: 1px solid #466052;
+    display: grid; place-items: center; min-height: 64px; border-bottom: 1px solid #466052;
     background: linear-gradient(90deg, #9fcda515 1px, transparent 1px),
       linear-gradient(#9fcda515 1px, transparent 1px), radial-gradient(ellipse at center, #284537, #0c2219 75%);
     background-size: 16px 16px, 16px 16px, 100% 100%;
     background-position: center;
   }
-  .preview-art { display: block; width: 100%; max-width: 22rem; max-height: 10rem; object-fit: contain; }
-  .preview-details { padding: clamp(.72rem, 2vw, 1rem); }
+  .preview-art { display: block; width: 100%; max-width: 16rem; max-height: 8rem; object-fit: contain; }
+  .preview-details { padding: .55rem .65rem; }
   .preview-category { margin-bottom: .25rem; color: var(--preview-accent); }
   .preview-category:empty { display: none; }
   .preview-details h3 { margin: 0; font-size: clamp(1.02rem, 3vw, 1.32rem); line-height: 1.15; letter-spacing: -.025em; }
-  .preview-description { margin-top: .32rem; color: #c3d3bd; font-size: .81rem; }
-  .preview-stats { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: .68rem 0 0; font: .72rem/1.35 var(--mono); }
+  .preview-description { margin-top: .2rem; color: #c3d3bd; font-size: .76rem; line-height: 1.3; }
+  .preview-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem .65rem; margin: .4rem 0 0; font: .66rem/1.2 var(--mono); }
   .preview-stats:empty { display: none; }
-  .preview-stats dt, .preview-stats dd { margin: 0; padding: .34rem 0; border-top: 1px solid #3a5545; }
-  .preview-stats dt { padding-right: .5rem; color: #b6c9bb; }
-  .preview-stats dd { max-width: 20ch; text-align: right; color: #eef7e4; }
+  .preview-stats div { padding: .2rem 0; border-top: 1px solid #3a5545; }
+  .preview-stats dt { color: #b6c9bb; }
+  .preview-stats dd { margin: .08rem 0 0; color: #eef7e4; }
   .workshop-actions {
     display: flex; align-items: center; justify-content: flex-end; gap: .75rem;
-    padding: .68rem var(--bay-pad); border-top: 1px solid #4b6956;
+    padding: .32rem var(--bay-pad); border-top: 1px solid #4b6956;
     background: linear-gradient(90deg, #29462a 0 5px, transparent 5px 9px, #29462a 9px 14px, transparent 14px 18px, #29462a 18px 23px, transparent 23px), #19332a;
   }
   .workshop-actions .primary { min-width: min(100%, 13rem); }
   .workshop-actions kbd { display: none; }
   @media (hover: hover) and (pointer: fine) { .workshop-actions kbd { display: inline; } }
   @container (min-width: 37rem) {
-    .workshop-body { grid-template-columns: minmax(0, 1.3fr) minmax(14rem, 1fr); gap: var(--bay-pad); }
+    .workshop-body { grid-template-columns: minmax(0, 1.3fr) minmax(13rem, 1fr); gap: var(--bay-pad); }
+    #weapon-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @container (max-width: 36.99rem) {
-    .upgrade-option { min-height: 54px; }
     .upgrade-preview { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); }
-    .preview-visual { min-height: 76px; border: 0; border-right: 1px solid #466052; }
+    .preview-visual { min-height: 64px; border: 0; border-right: 1px solid #466052; }
     .preview-details { display: contents; }
-    .preview-overview { padding: .65rem; }
-    .preview-stats { grid-column: 1 / -1; margin: 0; padding: 0 .65rem .35rem; }
+    .preview-overview { padding: .42rem; }
+    .preview-stats { grid-column: 1 / -1; margin: 0; padding: 0 .48rem .3rem; }
+  }
+  @media (max-height: 525px) and (min-width: 565px) {
+    .workshop-lift { display: none; }
+    .workshop-header { display: flex; justify-content: space-between; align-items: center; padding-block: .27rem; }
+    .workshop-clearance { display: none; }
+    .workshop-header h2 { font-size: 1.42rem; }
+    .workshop-body { grid-template-columns: minmax(0, 1.2fr) minmax(12rem, 1fr); align-items: start; }
+    .upgrade-preview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 40%); }
+    .preview-details, .preview-overview { display: contents; }
+    .preview-category { grid-area: 1 / 1; margin: .35rem .45rem 0; }
+    .preview-details h3 { grid-area: 2 / 1; margin: .12rem .45rem .2rem; }
+    .preview-visual { grid-area: 1 / 2 / 3; min-height: 43px; border: 0; border-left: 1px solid #466052; }
+    .preview-visual .preview-art { max-height: 3.25rem; }
+    .preview-description { grid-column: 1 / -1; margin: .18rem .45rem .2rem; }
+    .preview-stats { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0 .45rem .18rem; }
+    #weapon-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #weapon-options .upgrade-option small { display: none; }
+  }
+  @media (max-height: 635px) {
+    body:has(.workshop:not([hidden])) .mast {
+      position: absolute; inset: .65rem .9rem auto auto; z-index: 4;
+      border: 0; background: none;
+    }
+    body:has(.workshop:not([hidden])) .mast .wrap { min-height: 0; width: auto; }
+    body:has(.workshop:not([hidden])) .mast .back,
+    .workshop-lift { display: none; }
+    .workshop-header { display: block; padding-right: 3.8rem; }
+    .workshop-body { padding-block: .46rem; }
+    .preview-art { max-height: 6rem; }
+  }
+  @media (max-width: 565px) and (max-height: 635px) {
+    .layout:has(.workshop:not([hidden])) { padding-block: .2rem; }
+    .workshop-clearance { display: none; }
+    .workshop-header { padding-block: .43rem; }
+    #weapon-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #weapon-options .upgrade-option small { display: none; }
+    .upgrade-option { gap: .28rem; padding-inline: .32rem; }
+    .upgrade-preview { grid-template-columns: minmax(0, 1fr) minmax(0, 43%); }
+    .preview-overview { display: contents; }
+    .preview-category { grid-area: 1 / 1; margin: .4rem .45rem 0; }
+    .preview-details h3 { grid-area: 2 / 1; margin: .1rem .45rem .25rem; }
+    .preview-visual { grid-area: 1 / 2 / 3; min-height: 46px; border: 0; border-left: 1px solid #466052; }
+    .preview-art { max-height: 3.4rem; }
+    .preview-description { grid-column: 1 / -1; margin: .23rem .45rem .25rem; }
+    .preview-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .1rem .32rem; }
+    .workshop-actions kbd { display: none; }
   }
   @container (max-width: 22rem) {
     .workshop-actions .primary { width: 100%; }
@@ -368,11 +416,10 @@
         <form id="upgrade-form">
           <div class="workshop-body">
             <div>
-              <p class="workshop-instruction" id="workshop-instruction">Install one upgrade before the next level.</p>
-              <fieldset class="upgrade-grid" id="upgrade-options" aria-describedby="workshop-instruction">
+              <fieldset class="upgrade-grid" id="upgrade-options">
                 <legend><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3.5 3.5h9v9h-9zM6 6h4v4H6zM6 1v2.5m4-2.5v2.5m-4 9V15m4-2.5V15M1 6h2.5m-2.5 4h2.5m9-4H15m-2.5 4H15"/></svg>Tank systems</legend>
               </fieldset>
-              <fieldset class="upgrade-grid" id="weapon-options" aria-describedby="workshop-instruction">
+              <fieldset class="upgrade-grid" id="weapon-options">
                 <legend><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M5 12V5l3-3 3 3v7zm0-2h6m-4 4h2"/></svg>Ammunition types</legend>
               </fieldset>
             </div>
@@ -514,7 +561,7 @@
       weapon("needle", "Needle Driver", "rapid", .75, .28, 760, "A fast stream of light darts. Keep a lane pinned while you move."),
       weapon("scatter", "Scattergun", "fan", .75, .78, 620, "Three light shells in a tight fan. Get close to land the whole volley.", { rounds: 3, spread: .18, range: 570 }),
       weapon("slug", "Siege Slug", "blast", 2, 1.12, 410, "A slow, heavy orb. Near misses can detonate, and steel blocks the blast.", { radius: 7, proximity: 12, blast: 40 }),
-      weapon("tracker", "Tracker", "guided", 1, .67, 540, "A smart shell bends toward a visible tank within 115 px.", { lock: 115, turn: 2.7 }),
+      weapon("tracker", "Tracker", "guided", 1, .67, 540, "A smart shell bends toward a visible tank at close range.", { lock: 115, turn: 2.7 }),
       weapon("railjack", "Rail Jack", "bank", 1, .61, 715, "The first bank adds 0.75 damage. Direct hits deal normal damage.", { bankBonus: .75 })
     ], [
       weapon("pulse", "Pulse Repeater", "rapid", .75, .22, 820, "Higher fire rate, with a shorter reach than the Field Cannon.", { range: 800 }),
@@ -526,14 +573,26 @@
       weapon("cycler", "Cycler", "rapid", 1, .27, 860, "Fast full-strength bolts. A shorter range rewards fighting from the middle.", { range: 690 }),
       weapon("shredder", "Shredder", "fan", .75, .94, 680, "Five shots cover a wide lane. The spread pays off against clusters or at close range.", { rounds: 5, spread: .38, range: 535 }),
       weapon("quake", "Quake Orb", "blast", 3, 1.47, 390, "A denser orb with a broad shockwave and faster travel than the Nova.", { radius: 9, proximity: 20, blast: 70 }),
-      weapon("hunter", "Hunter", "guided", 1.5, .82, 525, "A stronger seeker with 185 px acquisition and a tighter turn.", { lock: 185, turn: 4.1 }),
+      weapon("hunter", "Hunter", "guided", 1.5, .82, 525, "A harder-hitting seeker with longer lock-on and a tighter turn.", { lock: 185, turn: 4.1 }),
       weapon("switchblade", "Switchblade", "bank", 1, .68, 800, "Splits into two shards at the first rail. Each shard keeps a bank bonus.", { bankBonus: .75, split: true })
     ], [
       weapon("overclock", "Overclock", "rapid", 1, .18, 920, "The highest sustained fire rate. Its bolts burn out at short range.", { range: 510 }),
       weapon("flak", "Flak Curtain", "fan", .75, 1.02, 710, "Seven pellets fill a wide corridor. The short reach and long reload leave an opening.", { rounds: 7, spread: .49, range: 470 }),
       weapon("sunburst", "Sunburst", "blast", 3.5, 1.72, 340, "The largest proximity explosion. A long recharge rewards waiting for a cluster.", { radius: 10, proximity: 25, blast: 86 }),
-      weapon("oracle", "Oracle Swarm", "guided", 1, 1.06, 490, "Three slow, agile seekers look for visible targets within 210 px.", { rounds: 3, spread: .32, lock: 210, turn: 4.7 }),
+      weapon("oracle", "Oracle Swarm", "guided", 1, 1.06, 490, "Three slow, agile seekers hunt separately at long range.", { rounds: 3, spread: .32, lock: 210, turn: 4.7 }),
       weapon("pinball", "Pinball Engine", "bank", 1, .75, 860, "Every bank adds one damage. Three banks unlock its hardest hit.", { bankBonus: 1, bankStages: 3 })
+    ], [
+      weapon("arc", "Arc Stapler", "rapid", 1, .33, 830, "A hit arcs to one nearby exposed tank for half damage.", { chain: 82, range: 660 }),
+      weapon("ripple", "Ripple Volley", "fan", 1, .95, 760, "Five shells fan out at different speeds, with slower shots on the outside.", { rounds: 5, spread: .37, ripple: true, range: 590 }),
+      weapon("breach", "Breach Charge", "blast", 3.25, 1.45, 460, "A heavy charge damages wood or stone on direct impact. Its blast is compact.", { radius: 8, proximity: 11, blast: 47, wallPower: 3 }),
+      weapon("latch", "Latch Seeker", "guided", 1.75, .94, 555, "Locks onto visible tanks and detonates on a close pass.", { lock: 185, turn: 4.5, proximity: 14, blast: 32, radius: 5 }),
+      weapon("drill", "Corner Drill", "bank", 1.25, .82, 815, "A rail bounce arms the drill. Its next hit can damage wood or stone.", { bankBonus: 1.25, wallPower: 4, bankBreach: true })
+    ], [
+      weapon("phase", "Phase Lance", "rapid", 2.25, .61, 940, "Pierces the first tank and keeps going at half power.", { pierce: 1, radius: 4.5, range: 760 }),
+      weapon("crosswind", "Crosswind", "fan", 1, 1.03, 720, "Five forward shots and one rear shot cover you during a retreat.", { rounds: 6, crossfire: true, range: 530 }),
+      weapon("kiln", "Kiln Breaker", "blast", 3.75, 1.78, 385, "Smashes wood or stone and chips other exposed walls in its blast.", { radius: 10, proximity: 21, blast: 79, wallPower: 5, wallSplash: true }),
+      weapon("counterturn", "Counterturn", "guided", 2.25, .85, 650, "Banks like a normal shell, then acquires a target around the corner.", { lock: 220, turn: 5.5, bankLock: true, bankBonus: .75 }),
+      weapon("lattice", "Lattice Driver", "bank", 1.25, .98, 830, "Its first bounce throws three shards with individual bank bonuses.", { bankBonus: 1, bankStages: 2, split: 3 })
     ]
   ].map((tier, index) => tier.map((gun) => ({ ...gun, tier: index + 1 })));
   const WEAPONS = new Map([FIELD_CANNON, ...WEAPON_TIERS.flat()].map((gun) => [gun.id, gun]));
@@ -542,12 +601,45 @@
     { name: "Ironclad", color: "#ffb968", trim: "#fff0ae", sprite: "armor", role: "blast" },
     { name: "Scorpion", color: "#7ce4f4", trim: "#d9faff", sprite: "claws", role: "guided" },
     { name: "Bastion", color: "#c4a4ff", trim: "#f0dcff", sprite: "siege", role: "bank" },
-    { name: "Warden", color: "#f87670", trim: "#ffd2a5", sprite: "warden", role: "fan" }
+    { name: "Warden", color: "#f87670", trim: "#ffd2a5", sprite: "warden", role: "fan" },
+    { name: "Dart Runner", color: "#73f8de", trim: "#d3fff7", sprite: "dart", role: "rapid", size: .83, pace: 1.27 },
+    { name: "Longshot", color: "#ffd967", trim: "#fff4bb", sprite: "lance", role: "guided", velocity: 1.25 },
+    { name: "Crossjaw", color: "#fdb484", trim: "#fff0c8", sprite: "jaw", role: "fan", size: 1.12 },
+    { name: "Bulwark", color: "#bac7d0", trim: "#f0f5ff", sprite: "bulwark", role: "blast", size: 1.33, armor: 2, pace: .77 },
+    { name: "Mitosis", color: "#e58aff", trim: "#fae7ff", sprite: "mitosis", role: "rapid", size: 1.18, ability: "split" },
+    { name: "Mirrorback", color: "#cefb91", trim: "#f3ffce", sprite: "mirror", role: "bank", size: 1.08 },
+    { name: "Furnace", color: "#ff9864", trim: "#ffe3a4", sprite: "furnace", role: "blast", gun: "breach", size: 1.24, pace: .88 },
+    { name: "Aegis Prime", color: "#7cb6ff", trim: "#e8f5ff", sprite: "aegis", role: "guided", size: 1.16, ability: "guard" },
+    { name: "Blitz Engine", color: "#8fffc7", trim: "#fff6c4", sprite: "blitz", role: "rapid", size: .92, pace: 1.18, ability: "rush" },
+    { name: "Faultline", color: "#ff7992", trim: "#ffd5e1", sprite: "fault", role: "blast", gun: "kiln", size: 1.40, pace: .74 }
   ];
+  // Draw without replacement inside each band. A preview and its fight use the same draw.
+  const BOSS_BANDS = [[0], [1, 2, 5, 6], [3, 4, 7, 8, 9], [10, 11, 12, 13, 14]];
+  const BOSS_ARMOR = {
+    dart: { shape: "M-17-7H-1L17 0-1 7H-17L-12 0Z", trim: "M-11-5L-4 0-11 5M1-5L8 0 1 5", barrels: [[0, 26, 3]] },
+    lance: { shape: "M-16-9H5L12-4V4L5 9H-16L-11 0Z", trim: "M-10-6H-3V6H-10ZM24-4V4", barrels: [[0, 30, 3]] },
+    jaw: { shape: "M-16-9L6-12 15-7 9 0 15 7 6 12-16 9Z", trim: "M-9-8L-3 0-9 8M0-7L10-8M0 7L10 8", barrels: [[-7, 24, 5], [7, 24, 5]] },
+    bulwark: { shape: "M-18-13H11L17-8V8L11 13H-18Z", trim: "M-14-9H-4V9H-14ZM2-9H9V9H2Z", barrels: [[0, 22, 8]] },
+    mitosis: { shape: "M-16-12H2L12-5 7 0 12 5 2 12H-16L-8 0Z", trim: "M-16 0H11M-5-9L2-5-2-2M-5 9L2 5-2 2", barrels: [[-6, 22, 3], [6, 22, 3]] },
+    clone: { shape: "M-15-6H3L14 0 3 6H-15Z", trim: "M-10-4L-3 0-10 4", barrels: [[0, 25, 4]] },
+    mirror: { shape: "M-17 0L-7-12H7L17 0 7 12H-7Z", trim: "M-12 0L-4-7H3L12 0 3 7H-4ZM0-7V7", barrels: [[0, 26, 5]] },
+    furnace: { shape: "M-17-10H9L15-5V5L9 10H-17Z", trim: "M-13-7V7M-9-7V7M-5-7V7M13-6V6", barrels: [[0, 25, 9]] },
+    aegis: { shape: "M-15-11H0L17 0 0 11H-15L-11 0Z", trim: "M-3-8L11 0-3 8-8 0ZM-16-13H0M-16 13H0", barrels: [[0, 23, 4]] },
+    blitz: { shape: "M-18-5L-10-11H0L16 0 0 11H-10L-18 5Z", trim: "M-14-6L-5 0-14 6M-6-6L3 0-6 6", barrels: [[-3, 25, 2.5], [3, 25, 2.5]] },
+    fault: { shape: "M-18-12H11L17-7V7L11 12H-18L-13 0Z", trim: "M-13-9L-6-3-9 2 0 9M0-10L4-3 2 2 8 9M16-7V7", barrels: [[0, 25, 10]] }
+  };
+  const BASE_DRIVE_SPEED = 174;
+  const DRIVE_STEP = .12;
   const UPGRADES = [
-    { key: "speed", label: "Drive speed", description: "Get to cover sooner and cut across firing lanes faster.", value: (stats) => `${stats.speed} px/s` },
-    { key: "shield", label: "Shield", description: "Add one hull point to every remaining level in this run.", value: (stats) => `${stats.shield} life` }
+    { key: "speed", label: "Drive speed", description: "Grey is your current tank. Lime is the upgrade.", value: (stats) => stats.driveRank ? `${Math.round((stats.speed / BASE_DRIVE_SPEED - 1) * 100)}% faster` : "Standard speed" },
+    { key: "shield", label: "Shield", description: "Take one more standard hit at full hull.", value: (stats) => `${stats.shield} hull points` }
   ];
+  const WALL_MATERIALS = {
+    steel: { fill: "#4e7060", edge: "#90a89a", light: "#adc6b6", dark: "#29483c" },
+    wood: { life: 3, fill: "#986846", edge: "#dbac79", light: "#d69b60", dark: "#593821" },
+    stone: { life: 7, fill: "#62657a", edge: "#a9adc5", light: "#b9bed3", dark: "#3c4056" },
+    volatile: { life: 3, fill: "#793e49", edge: "#ffb476", light: "#ffe394", dark: "#411d2a" }
+  };
 
   const cornerBlocks = [
     { x: 67, y: 80, w: 113, h: 34 },
@@ -582,6 +674,14 @@
       [[198, 32], [262, 39], [325, 53], [389, 62], [453, 58], [516, 43], [580, 33]],
       [[247, 423], [331, 399], [449, 424], [605, 412]]
     ]
+  ];
+  const ARENA_MOTIFS = [
+    [[0, 0], [0, 1], [0, 2], [1, 2]],                        // elbow
+    [[0, 0], [1, 0], [1, 1], [2, 1]],                        // step
+    [[0, 0], [0, 1], [1, 1], [2, 1], [2, 0]],                // cup
+    [[0, 0], [1, 0], [1, 1], [1, 2], [2, 2]],                // switchback
+    [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]],                // cross
+    [[1, 0], [2, 1], [3, 2], [2, 3], [1, 4], [0, 3], [0, 1]] // diamond ring
   ];
   const borders = [
     { x: 0, y: 0, w: WIDTH, h: 16 },
@@ -628,6 +728,7 @@
   let redraw = true;
   let floor;
   let upgrades = {};
+  let bossLineup = [];
   let previewSelection;
   let gamepadAvailable = typeof navigator.getGamepads === "function";
   let instructionsSeen = false;
@@ -730,8 +831,10 @@
   }
 
   function playerStats(ranks = upgrades) {
+    const driveRank = ranks.speed ?? 0;
     return {
-      speed: 174 + 14 * (ranks.speed ?? 0),
+      speed: BASE_DRIVE_SPEED * (1 + DRIVE_STEP) ** driveRank,
+      driveRank,
       shield: preferences.playerLife + DIFFICULTIES[preferences.difficulty].playerLife + (ranks.shield ?? 0),
       gun: WEAPONS.get(ranks.gun) ?? FIELD_CANNON,
       damageScale: 1
@@ -741,14 +844,23 @@
   function bossForLevel(level) {
     if (level % 3 !== 0) return null;
     const tier = level / 3;
-    const model = BOSS_MODELS[(tier - 1) % BOSS_MODELS.length];
     const series = Math.ceil(tier / BOSS_MODELS.length);
+    while (bossLineup.length < tier) {
+      for (const band of BOSS_BANDS) {
+        const pool = [...band];
+        while (pool.length) {
+          const [index] = pool.splice(Math.floor(Math.random() * pool.length), 1);
+          bossLineup.push(BOSS_MODELS[index]);
+        }
+      }
+    }
+    const model = bossLineup[tier - 1];
     return { ...model, tier, series, name: series > 1 ? `${model.name} Mk ${series}` : model.name };
   }
 
   function tank(x, y, angle, color, stats) {
     return {
-      x, y, angle, color, stats, vx: 0, vy: 0, hp: stats.shield, maxHp: stats.shield,
+      x, y, angle, color, stats, size: stats.size ?? 1, vx: 0, vy: 0, hp: stats.shield, maxHp: stats.shield,
       cooldown: 0, hurt: 0, recoil: 0, boostedUntil: 0, turboUntil: 0, railUntil: 0, jamUntil: 0, guard: 0, loanUntil: 0,
       chassisAngle: angle, treadX: x, treadY: y, treads: [0, 0]
     };
@@ -763,7 +875,51 @@
     const tier = Math.min(WEAPON_TIERS.length, Math.max(boss ? 1 : 0, clears + difficulty.armory));
     if (tier < 1 || (!boss && (clears === 0 || index >= Math.min(2, tier)))) return FIELD_CANNON;
     const choices = WEAPON_TIERS[tier - 1];
-    return boss ? choices.find((gun) => gun.role === boss.role) : choices[(clears + index * 2) % choices.length];
+    if (!boss) return choices[(clears + index * 2) % choices.length];
+    const gun = WEAPONS.get(boss.gun) ?? choices.find((entry) => entry.role === boss.role);
+    return boss.velocity ? { ...gun, speed: gun.speed * boss.velocity } : gun;
+  }
+
+  function generateArena(level) {
+    const mirrored = Math.random() < .5;
+    const vertical = Math.random() < .5;
+    const tile = choose([25, 28, 31]);
+    const origin = choose([225, 247, 270]);
+    const firstRow = choose([122, 145, 168]);
+    const motif = choose(ARENA_MOTIFS);
+    const alternate = mirrored ? motif : choose(ARENA_MOTIFS.filter((entry) => entry !== motif));
+    const makeWing = (cells, right) => {
+      const columns = 1 + Math.max(...cells.map(([column]) => column));
+      const left = Math.min(origin, 347 - columns * tile);
+      return cells.map(([column, row], index) => {
+        const x = left + column * tile;
+        const y = firstRow + row * tile;
+        return {
+          x: right ? WIDTH - x - tile : x,
+          y: vertical !== right ? HEIGHT - y - tile : y,
+          w: tile, h: tile,
+          material: ["stone", "steel", "wood"][(index + level) % 3]
+        };
+      });
+    };
+    const cover = [...makeWing(motif, false), ...makeWing(alternate, true)];
+    const rails = choose(railLayouts).map((path) => path.map(([x, y]) => [mirrored ? WIDTH - x : x, vertical ? HEIGHT - y : y]));
+    let splitter;
+    if (level >= 7) {
+      const railY = vertical ? 94 : HEIGHT - 94;
+      splitter = [[359, railY], [441, railY]];
+      cover.push({ x: 354, y: vertical ? railY + 9 : railY - 29, w: 92, h: 20, material: "wood", gate: true });
+    }
+    if (level >= 9) {
+      cover.push({ x: 377, y: 205, w: 46, h: 42, material: "volatile" });
+    }
+    if (level >= 11) {
+      cover.push({ x: 368, y: vertical ? 296 : 143, w: 64, h: 15,
+        tilt: (mirrored ? -1 : 1) * Math.PI / 5, material: choose(["stone", "wood"]) });
+    }
+    const mines = [[364, 170], [440, 284], [204, 229], [594, 218], [204, 334], [597, 327]]
+      .filter(([x, y]) => !cover.some((wall) => overlapsWall(x, y, wall, 24)));
+    return { cover, rails, mines, splitter };
   }
 
   function newRound(phase = "playing", level = 1) {
@@ -771,28 +927,37 @@
     pauseReasons.delete("manual");
     pauseReasons.delete("background");
     timeDebt = 0;
-    const arena = state?.phase === "ready" && level === 1
+    const arena = level >= 4 ? generateArena(level) : state?.phase === "ready" && level === 1
       ? state.arena
       : choose(arenas.filter((entry) => entry !== state?.arena));
-    const steel = [...cornerBlocks, ...arena.cover];
+    const cover = [...cornerBlocks, ...arena.cover].map((block, index) => {
+      const material = block.material ?? ["steel", "wood", "stone"][(index + level - 1) % 3];
+      const maxHp = WALL_MATERIALS[material].life;
+      return { ...block, material, maxHp, hp: maxHp };
+    });
     const boss = bossForLevel(level);
     const completedBosses = Math.floor((level - 1) / 3);
     const difficulty = DIFFICULTIES[preferences.difficulty];
-    const railPaths = completedBosses ? railLayouts[(level - 4) % railLayouts.length] : openingRails;
+    const railPaths = arena.rails ?? openingRails;
     const rails = railSegments(railPaths);
+    if (arena.splitter) {
+      const [segment] = railSegments([arena.splitter]);
+      rails.push({ ...segment, gate: cover.find((wall) => wall.gate) });
+    }
     const count = boss ? 1 : Math.min(difficulty.squad, level);
     const spawnOffset = Math.floor(Math.random() * rivalSpawns.length);
     const pace = level - 1;
     const bossPace = completedBosses / (completedBosses + 4);
     const armor = Math.min(4, completedBosses) + Math.floor(Math.max(0, completedBosses - 4) / 3);
     const baseShield = Math.max(1, preferences.rivalLife + difficulty.rivalLife);
-    const speed = boss ? (boss.sprite === "armor" ? 66 : 75) + 75 * bossPace : 118 - 48 * Math.exp(-.16 * pace) + Math.min(23, completedBosses * 4);
-    const shield = boss ? baseShield + 3 + armor * 2 + Number(boss.sprite === "armor") : baseShield + armor;
+    const speed = boss ? ((boss.sprite === "armor" ? 66 : 75) + 75 * bossPace) * (boss.pace ?? 1) :
+      118 - 48 * Math.exp(-.16 * pace) + Math.min(23, completedBosses * 4);
+    const shield = boss ? baseShield + 3 + completedBosses + Math.min(4, completedBosses) + (boss.armor ?? Number(boss.sprite === "armor")) : baseShield + armor;
     const rivals = Array.from({ length: count }, (_, index) => {
       const slot = (spawnOffset + index) % rivalSpawns.length;
       const [x, y] = rivalSpawns[slot];
       const stats = {
-        speed: speed * difficulty.speed, shield, damageScale: difficulty.damage,
+        speed: speed * difficulty.speed, shield, damageScale: difficulty.damage, size: boss?.size,
         gun: rivalGun(completedBosses, difficulty, boss, index)
       };
       return {
@@ -804,19 +969,20 @@
         warning: null, burst: null
       };
     });
-    const mineCount = completedBosses ? Math.min(3, completedBosses + 1) + difficulty.mines : 0;
+    const desiredMines = completedBosses ? Math.min(3, completedBosses + 1) + difficulty.mines : 0;
+    const mineCount = Math.min(desiredMines, arena.mines.length);
     const mines = Array.from({ length: mineCount }, (_, index) => {
       const [x, y] = arena.mines[(level + index) % arena.mines.length];
       return { x, y };
     });
     state = {
-      phase, level, arena, boss, rails, maxBounces: completedBosses ? 3 : 1,
-      walls: [...steel, ...rails, ...borders], elapsed: 0, notice: "", noticeUntil: 0,
+      phase, level, arena, boss, rails, railPaths, cover, maxBounces: completedBosses ? 3 : 1,
+      walls: [...cover, ...rails, ...borders], elapsed: 0, notice: "", noticeUntil: 0,
       player: tank(...choose(playerSpawns), Math.PI, PLAYER, playerStats()), rivals,
       mines,
       shells: [], sparks: [], impacts: [], pickup: null, drops: 0, nextDrop: 8, dropAfter: 8
     };
-    floor = buildFloor(steel, railPaths);
+    floor = buildFloor(cover, railPaths, arena.splitter);
     redraw = true;
     renderRoundCard();
     updateHud(true);
@@ -824,7 +990,10 @@
 
   function startLevel(level = 1) {
     enableAudio();
-    if (level === 1) upgrades = {};
+    if (level === 1) {
+      upgrades = {};
+      bossLineup = [];
+    }
     newRound("playing", level);
     byId("duel").scrollIntoView();
     canvas.focus({ preventScroll: true });
@@ -867,7 +1036,7 @@
     byId("game-screen").hidden = inWorkshop;
     byId("game-screen").classList.toggle("result-screen", illustrated);
     byId("workshop").hidden = !inWorkshop;
-    byId("touch-controls").hidden = phase !== "ready" && phase !== "playing";
+    byId("touch-controls").hidden = phase !== "playing";
     byId("title-screen").hidden = phase !== "ready";
     canvas.tabIndex = phase === "playing" && !paused ? 0 : -1;
     byId("round-card").hidden = phase === "ready" || inWorkshop || (phase === "playing" && !paused);
@@ -946,7 +1115,7 @@
     }
     for (const { key, label, value } of UPGRADES) {
       const rank = upgrades[key] ?? 0;
-      const maxed = rank >= (key === "speed" ? 6 : 8);
+      const maxed = rank >= (key === "speed" ? 4 : 8);
       const next = playerStats({ ...upgrades, [key]: rank + 1 });
       addOption(systems, key, label, maxed ? `${value(current)} · Maxed` : `${value(current)} → ${value(next)}`, maxed);
     }
@@ -973,20 +1142,36 @@
     stats.replaceChildren();
     const current = playerStats();
     const next = system && playerStats({ ...upgrades, [key]: (upgrades[key] ?? 0) + 1 });
+    const equipped = current.gun;
+    const compare = (value, baseline, higher, lower, added) => {
+      if (value === baseline) return value ? "Same" : "None";
+      if (!value) return "None";
+      if (!baseline) return added;
+      const change = Math.round((value / baseline - 1) * 100);
+      return change ? `${Math.abs(change)}% ${change > 0 ? higher : lower}` : "About the same";
+    };
     const rows = gun ? [
-      ["Damage", gun.rounds > 1 ? `${gun.damage} × ${gun.rounds}` : gun.damage],
-      ["Reload", `${gun.reload.toFixed(2)} s`],
-      ["Shot speed", `${gun.speed} px/s`],
-      gun.blast ? ["Blast radius", `${gun.blast} px`] : gun.lock ? ["Lock-on range", `${gun.lock} px`] : ["Travel range", `${gun.range} px`]
+      ["Hit damage", compare(gun.damage, equipped.damage, "more", "less")],
+      ["Reload", compare(gun.reload, equipped.reload, "slower", "quicker")],
+      ["Shot speed", compare(gun.speed, equipped.speed, "faster", "slower")],
+      ["Volley size", gun.rounds === equipped.rounds ? "Same" : `${equipped.rounds} → ${gun.rounds}`],
+      ["Reach", compare(gun.range, equipped.range, "longer", "shorter")],
+      ...(gun.lock || equipped.lock ? [["Lock-on", compare(gun.lock ?? 0, equipped.lock ?? 0, "farther", "closer",
+        gun.lock >= 185 ? "Long range" : gun.lock >= 135 ? "Mid-range" : "Close range")]] : []),
+      ...(gun.blast || equipped.blast ? [["Blast area", compare((gun.blast ?? 0) ** 2, (equipped.blast ?? 0) ** 2, "larger", "smaller",
+        gun.blast >= 60 ? "Wide blast" : "Compact blast")]] : [])
     ] : system ? [["Current", system.value(current)], ["After upgrade", system.value(next)]] : [];
     for (const [name, value] of rows) {
+      if (value === "Same") continue;
       const term = document.createElement("dt");
       const detail = document.createElement("dd");
       term.textContent = name;
       detail.textContent = value;
-      stats.append(term, detail);
+      const pair = document.createElement("div");
+      pair.append(term, detail);
+      stats.append(pair);
     }
-    previewSelection = { gun, system, since: performance.now() };
+    previewSelection = { gun, system, current, next, since: performance.now() };
     drawWorkshopPreview(0);
   }
 
@@ -1057,20 +1242,30 @@
   }
 
   // Tanks use circular footprints and resolve one axis at a time so they slide along walls.
-  function overlapsWall(x, y, wall) {
+  function wallPoint(wall, x, y, angle) {
+    if (!angle) return [x, y];
+    const cx = wall.x + wall.w / 2;
+    const cy = wall.y + wall.h / 2;
+    return [cx + (x - cx) * Math.cos(angle) - (y - cy) * Math.sin(angle),
+      cy + (x - cx) * Math.sin(angle) + (y - cy) * Math.cos(angle)];
+  }
+
+  function overlapsWall(x, y, wall, radius = RADIUS) {
     if (wall.bank) {
       const along = Math.max(0, Math.min(wall.length, (x - wall.x) * wall.tx + (y - wall.y) * wall.ty));
-      return Math.hypot(x - wall.x - along * wall.tx, y - wall.y - along * wall.ty) < RADIUS + RAIL_RADIUS;
+      return Math.hypot(x - wall.x - along * wall.tx, y - wall.y - along * wall.ty) < radius + RAIL_RADIUS;
     }
-    const nearestX = Math.max(wall.x, Math.min(x, wall.x + wall.w));
-    const nearestY = Math.max(wall.y, Math.min(y, wall.y + wall.h));
-    return (x - nearestX) ** 2 + (y - nearestY) ** 2 < RADIUS ** 2;
+    const [localX, localY] = wallPoint(wall, x, y, -wall.tilt);
+    const nearestX = Math.max(wall.x, Math.min(localX, wall.x + wall.w));
+    const nearestY = Math.max(wall.y, Math.min(localY, wall.y + wall.h));
+    return (localX - nearestX) ** 2 + (localY - nearestY) ** 2 < radius ** 2;
   }
 
   function moveTank(body, others, x, y, speed, dt) {
+    const radius = RADIUS * body.size;
     const allowed = (nextX, nextY) => {
-      const blocked = others.some((other) => other.hp > 0 && (nextX - other.x) ** 2 + (nextY - other.y) ** 2 < (2 * RADIUS) ** 2);
-      return !blocked && !state.walls.some((wall) => overlapsWall(nextX, nextY, wall));
+      const blocked = others.some((other) => other.hp > 0 && (nextX - other.x) ** 2 + (nextY - other.y) ** 2 < (radius + RADIUS * other.size) ** 2);
+      return !blocked && !state.walls.some((wall) => overlapsWall(nextX, nextY, wall, radius));
     };
     const blend = 1 - Math.exp(-dt * 16);
     body.vx += (x * speed - body.vx) * blend;
@@ -1084,13 +1279,16 @@
   }
 
   function rayBox(x, y, dx, dy, wall, radius) {
+    const [localX, localY] = wallPoint(wall, x, y, -wall.tilt);
+    const cos = wall.tilt ? Math.cos(wall.tilt) : 1;
+    const sin = wall.tilt ? Math.sin(wall.tilt) : 0;
     let enter = -Infinity;
     let leave = Infinity;
     let nx = 0;
     let ny = 0;
     const axes = [
-      [x, dx, wall.x - radius, wall.x + wall.w + radius],
-      [y, dy, wall.y - radius, wall.y + wall.h + radius]
+      [localX, dx * cos + dy * sin, wall.x - radius, wall.x + wall.w + radius],
+      [localY, -dx * sin + dy * cos, wall.y - radius, wall.y + wall.h + radius]
     ];
     for (const [axis, [origin, direction, min, max]] of axes.entries()) {
       if (Math.abs(direction) < 1e-8) {
@@ -1107,14 +1305,14 @@
       leave = Math.min(leave, Math.max(a, b));
       if (leave < enter) return null;
     }
-    return enter >= 0 ? { distance: enter, nx, ny, wall } : null;
+    return enter >= 0 ? { distance: enter, nx: nx * cos - ny * sin, ny: nx * sin + ny * cos, wall } : null;
   }
 
   function rayTank(x, y, dx, dy, target, radius) {
     const ox = x - target.x;
     const oy = y - target.y;
     const offset = ox * dx + oy * dy;
-    const edge = ox * ox + oy * oy - (RADIUS + radius) ** 2;
+    const edge = ox * ox + oy * oy - (RADIUS * target.size + radius) ** 2;
     const discriminant = offset ** 2 - edge;
     if (edge <= 0) return { distance: 0, target };
     if (discriminant < 0 || offset > 0) return null;
@@ -1161,7 +1359,7 @@
       if (hit && hit.distance <= limit && (!closest || hit.distance < closest.distance)) closest = hit;
     }
     for (const target of targets) {
-      if (target.hp <= 0) continue;
+      if (target.hp <= 0 || ray.pierced?.has(target)) continue;
       let hit = rayTank(ray.x, ray.y, ray.dx, ray.dy, target, gun.radius);
       if (gun.proximity) {
         const near = rayTank(ray.x, ray.y, ray.dx, ray.dy, target, gun.radius + gun.proximity);
@@ -1226,6 +1424,7 @@
   }
 
   function shotAngles(gun, angle) {
+    if (gun.crossfire) return [-.62, -.31, 0, .31, .62, Math.PI].map((offset) => angle + offset);
     return Array.from({ length: gun.rounds }, (_, index) =>
       angle + (gun.rounds > 1 ? gun.spread * (2 * index / (gun.rounds - 1) - 1) : 0));
   }
@@ -1235,12 +1434,13 @@
     const gun = activeGun(body);
     // Resolve the barrel segment too so a tank against a wall cannot shoot through it.
     const targets = body === state.player ? state.rivals : [state.player];
-    const exitDistance = 24;
-    for (const shot of shotAngles(gun, angle)) {
+    const exitDistance = 24 * body.size;
+    for (const [index, shot] of shotAngles(gun, angle).entries()) {
       const ray = muzzle(body, shot);
       if (!firstContact(ray, exitDistance, targets, gun)) advance(ray, exitDistance);
+      const speed = gun.speed * (gun.ripple ? 1 - Math.abs(index - (gun.rounds - 1) / 2) * .18 : 1);
       state.shells.push({ ...ray, owner: body, targets, gun, bounces: 0, remaining: gun.range,
-        bankCharge: body.railUntil > state.elapsed ? .75 : 0, trail: [] });
+        bankCharge: body.railUntil > state.elapsed ? .75 : 0, speed, trail: [] });
     }
     body.cooldown = gun.reload * (body.boostedUntil > state.elapsed ? .63 : 1);
     body.recoil = .12;
@@ -1280,10 +1480,61 @@
 
   function shotDamage(shell, base = shell.gun.damage) {
     const bonus = (shell.gun.bankBonus ?? 0) * Math.min(shell.bounces, shell.gun.bankStages ?? 1);
-    return Math.max(.25, Math.round(4 * (base + bonus + (shell.bounces ? shell.bankCharge : 0)) * shell.owner.stats.damageScale) / 4);
+    const strength = (base + bonus + (shell.bounces ? shell.bankCharge : 0)) * shell.owner.stats.damageScale;
+    return Math.max(.25, Math.round(4 * strength * (shell.pierced?.size ? .5 : 1)) / 4);
   }
 
-  function explodeShell(shell, primary) {
+  function wallPower(shell) {
+    return shell.gun.bankBreach && !shell.bounces ? 0 : shell.gun.wallPower ?? 0;
+  }
+
+  function damageWall(wall, shell, power, tileX = shell.x, tileY = shell.y) {
+    if (!wall.maxHp || wall.hp <= 0 || !power) return;
+    wall.hp = Math.max(0, wall.hp - power);
+    floor = null;
+    const material = WALL_MATERIALS[wall.material];
+    spark(tileX, tileY, material.light, wall.hp ? 8 : 24);
+    if (wall.hp === 0) {
+      state.walls = state.walls.filter((entry) => entry !== wall);
+      if (wall.gate) say("Splitter rail exposed");
+      else if (wall.material !== "volatile" && shell.owner === state.player) {
+        say(wall.material === "wood" ? "Wood cover shattered" : "Stone cover breached");
+      }
+    }
+  }
+
+  function strikeVolatileWall(wall, shell) {
+    damageWall(wall, shell, 1);
+    if (wall.hp > 0) return;
+    const x = wall.x + wall.w / 2;
+    const y = wall.y + wall.h / 2;
+    const color = WALL_MATERIALS.volatile.light;
+    const blast = 138;
+    const impact = { x, y, color, age: 0, dx: shell.dx, dy: shell.dy, blast, wallBlast: true };
+    state.impacts.push(impact);
+    spark(x, y, color, 42);
+    sound("blast");
+    let playerHit = false;
+    let rivalHit = false;
+    for (const body of [state.player, ...state.rivals]) {
+      const distance = Math.hypot(body.x - x, body.y - y);
+      if (body.hp <= 0 || distance > blast + RADIUS * body.size || !openLine(impact, body)) continue;
+      const damage = Math.max(.25, Math.round(7 * (1 - distance / (blast + RADIUS))) / 4);
+      if (!damageTank(impact, body, damage, false)) continue;
+      if (body === state.player) playerHit = true;
+      else rivalHit = true;
+    }
+    say("Volatile wall detonated");
+    const rivals = rivalHull();
+    if (playerHit && rivalHit && state.player.hp > 0 && rivals.hp > 0 && !state.boss && state.elapsed >= 75) {
+      const difference = state.player.hp * rivals.maxHp - rivals.hp * state.player.maxHp;
+      if (difference) endRound(difference > 0 ? "win" : "loss", "hit");
+    } else if (playerHit || rivalHit) {
+      resolveHit(state.player.hp > 0 && rivalHit && (!playerHit || rivals.hp === 0));
+    }
+  }
+
+  function explodeShell(shell, primary, impactWall) {
     const { blast } = shell.gun;
     const color = WEAPON_ROLES.blast.color;
     const marked = { x: shell.x, y: shell.y, dx: shell.dx, dy: shell.dy, color, age: 0, blast };
@@ -1291,22 +1542,54 @@
     spark(shell.x, shell.y, color, 34);
     sound("blast");
     let dealtDamage = false;
-    for (const target of shell.targets) {
+    for (const target of [...shell.targets]) {
       if (target.hp <= 0) continue;
       const distance = Math.hypot(target.x - shell.x, target.y - shell.y);
-      if (target !== primary && (distance > blast + RADIUS || !openLine(shell, target))) continue;
+      const radius = RADIUS * target.size;
+      if (target !== primary && (distance > blast + radius || !openLine(shell, target))) continue;
       const falloff = target === primary
-        ? 1 : Math.max(.25, 1 - Math.max(0, distance - RADIUS) / (blast * 1.3));
+        ? 1 : Math.max(.25, 1 - Math.max(0, distance - radius) / (blast * 1.3));
       dealtDamage = damageTank(shell, target, shotDamage(shell, shell.gun.damage * falloff), false) || dealtDamage;
+    }
+    if (shell.gun.wallSplash) {
+      for (const wall of state.cover) {
+        if (!wall.maxHp || !wall.hp || wall === impactWall || wall.material === "volatile") continue;
+        const [localX, localY] = wallPoint(wall, shell.x, shell.y, -wall.tilt);
+        const [x, y] = wallPoint(wall, Math.max(wall.x, Math.min(localX, wall.x + wall.w)),
+          Math.max(wall.y, Math.min(localY, wall.y + wall.h)), wall.tilt);
+        const distance = Math.hypot(x - shell.x, y - shell.y);
+        const outside = { x: x + (shell.x - x) * .01, y: y + (shell.y - y) * .01 };
+        if (distance <= blast && openLine(shell, outside)) {
+          damageWall(wall, shell, wallPower(shell) * (1 - .7 * distance / blast), x, y);
+        }
+      }
     }
     if (dealtDamage) resolveHit(shell.owner === state.player);
   }
 
+  function hitWithShell(shell, target) {
+    const damage = shotDamage(shell);
+    let landed = damageTank(shell, target, damage);
+    if (shell.gun.chain) {
+      const arcTarget = shell.targets.filter((other) => other !== target && other.hp > 0)
+        .map((other) => ({ other, range: Math.hypot(other.x - target.x, other.y - target.y) }))
+        .filter(({ range }) => range <= shell.gun.chain)
+        .sort((a, b) => a.range - b.range)
+        .find(({ other }) => openLine(target, other))?.other;
+      if (arcTarget) {
+        state.impacts.push({ x: target.x, y: target.y, toX: arcTarget.x, toY: arcTarget.y,
+          dx: 0, dy: 0, color: WEAPON_ROLES.rapid.color, age: 0 });
+        landed = damageTank(shell, arcTarget, Math.max(.25, Math.round(damage * 2) / 4), false) || landed;
+      }
+    }
+    if (landed) resolveHit(shell.owner === state.player);
+  }
+
   function moveShell(shell, dt) {
-    if (shell.gun.lock) steerShell(shell, dt);
+    if (shell.gun.lock && (!shell.gun.bankLock || shell.bounces)) steerShell(shell, dt);
     const jammed = shell.targets.some((target) => target.hp > 0 && target.jamUntil > state.elapsed &&
       (target.x - shell.x) ** 2 + (target.y - shell.y) ** 2 < 125 ** 2);
-    let step = Math.min(shell.remaining, shell.gun.speed * dt * (jammed ? .64 : 1));
+    let step = Math.min(shell.remaining, (shell.speed ?? shell.gun.speed) * dt * (jammed ? .64 : 1));
     shell.trail.push([shell.x, shell.y]);
     if (shell.trail.length > 8) shell.trail.shift();
     while (step > 0) {
@@ -1318,7 +1601,13 @@
       if (!contact) break;
       if (contact.target) {
         if (shell.gun.blast) explodeShell(shell, contact.target);
-        else hitTank(shell, contact.target, shotDamage(shell));
+        else {
+          hitWithShell(shell, contact.target);
+          if (state.phase === "playing" && shell.gun.pierce && !shell.pierced) {
+            shell.pierced = new Set([contact.target]);
+            continue;
+          }
+        }
         return false;
       }
       if (contact.wall.bank && shell.bounces < state.maxBounces) {
@@ -1327,17 +1616,27 @@
         spark(shell.x, shell.y, "#e8fbad", 11);
         reflect(shell, contact);
         sound("bounce");
-        if (shell.gun.split && shell.bounces === 1 && shell.remaining > 0) {
+        const relay = contact.wall.gate?.hp === 0;
+        if (!shell.splitSpent && (relay || (shell.gun.split && shell.bounces === 1)) && shell.remaining > 0) {
           const angle = Math.atan2(shell.dy, shell.dx);
-          const gun = { ...shell.gun, damage: .75 };
-          for (const spread of [-.095, .095]) {
-            state.shells.push({ ...shell, gun, dx: Math.cos(angle + spread), dy: Math.sin(angle + spread), trail: [] });
+          const gun = relay ? { ...shell.gun, damage: .75, radius: SHELL_RADIUS, proximity: 0, blast: 0, wallPower: 0, chain: 0, pierce: 0 }
+            : { ...shell.gun, damage: .75 };
+          const spreads = relay || shell.gun.split === 3 ? [-.14, 0, .14] : [-.095, .095];
+          for (const spread of spreads) {
+            state.shells.push({ ...shell, gun, splitSpent: true, dx: Math.cos(angle + spread), dy: Math.sin(angle + spread), trail: [] });
           }
           return false;
         }
       } else {
-        if (shell.gun.blast) explodeShell(shell);
+        const wall = contact.wall;
+        const power = wallPower(shell);
+        if (shell.gun.blast) explodeShell(shell, null, wall);
         else spark(shell.x, shell.y, "#bacbbc", 5);
+        if (state.phase !== "playing") return false;
+        if (wall.material === "wood" || wall.material === "stone") {
+          const chip = wall.material === "wood" ? shell.gun.damage * .45 : 0;
+          damageWall(wall, shell, power || chip);
+        } else if (wall.material === "volatile") strikeVolatileWall(wall, shell);
         return false;
       }
     }
@@ -1348,6 +1647,61 @@
 
   function hitTank(impact, target, damage) {
     if (damageTank(impact, target, damage)) resolveHit(target !== state.player);
+  }
+
+  function splitBoss(body) {
+    const radius = RADIUS * .72;
+    const spacing = radius + 3;
+    const players = [state.player, ...state.rivals.filter((entry) => entry !== body)];
+    const open = (x, y) => !state.walls.some((wall) => overlapsWall(x, y, wall, radius)) &&
+      players.every((entry) => entry.hp <= 0 || Math.hypot(x - entry.x, y - entry.y) > radius + RADIUS * entry.size);
+    const possible = [body.angle + Math.PI / 2, body.angle, 0, Math.PI / 2].map((angle) =>
+      [-1, 1].map((side) => [body.x + side * spacing * Math.cos(angle), body.y + side * spacing * Math.sin(angle)]));
+    const clear = possible.find((pair) => pair.every(([x, y]) => open(x, y)));
+    const positions = clear ?? rivalSpawns.filter(([x, y]) => open(x, y)).slice(0, 2);
+    if (positions.length < 2) return false;
+    const size = .72;
+    const maxHp = body.maxHp / 2;
+    const remaining = Math.max(1, body.hp);
+    const firstHp = Math.ceil(remaining * 2) / 4;
+    const gun = { ...WEAPONS.get("needle"), reload: .17, range: 720 };
+    const stats = { ...body.stats, size, gun, speed: body.stats.speed * 1.28, shield: maxHp };
+    const rivals = positions.map(([x, y], index) => ({
+      ...body, ...tank(x, y, body.angle, index ? "#b896ff" : "#f0a1ff", stats),
+      boss: { ...body.boss, sprite: "clone", ability: null },
+      hp: index ? remaining - firstHp : firstHp,
+      waypoint: (body.waypoint + index * 2) % body.patrol.length,
+      warning: null, burst: null, nextShot: state.elapsed + .46 + index * .28,
+      windup: body.windup * .84, recovery: body.recovery * .47
+    }));
+    state.rivals.splice(state.rivals.indexOf(body), 1, ...rivals);
+    body.hp = 0;
+    spark(body.x, body.y, "#ffd0fc", 29);
+    say("Mitosis split into two rapid-fire tanks");
+    return true;
+  }
+
+  function triggerBossAbility(body, impact) {
+    const ability = body.boss?.ability;
+    if (ability === "split" && !impact.mine && !impact.wallBlast) {
+      body.hits = (body.hits ?? 0) + 1;
+      if (body.hits >= 3 && splitBoss(body)) return true;
+    }
+    if (!body.hp || body.hp > body.maxHp / 2 || body.abilityUsed) return false;
+    if (ability === "guard") {
+      body.guard = 2;
+      body.abilityUsed = true;
+      say("Aegis Prime raised a shield");
+      return true;
+    }
+    if (ability === "rush") {
+      body.boostedUntil = state.elapsed + 9;
+      body.turboUntil = state.elapsed + 9;
+      body.abilityUsed = true;
+      say("Blitz Engine entered overdrive");
+      return true;
+    }
+    return false;
   }
 
   function damageTank(impact, target, damage, feedback = true) {
@@ -1373,6 +1727,7 @@
     }
     if (feedback) sound("hit");
     if (lowHull(target)) state.nextDrop = Math.max(state.dropAfter, Math.min(state.nextDrop, state.elapsed + .8));
+    if (triggerBossAbility(target, impact)) return true;
     const playerScored = target !== state.player;
     const hit = impact.mine ? (playerScored ? "Rival hit a mine" : "You hit a mine") :
       playerScored ? (impact.bounces ? "Bank shot landed" : target.boss ? "Boss hit" : "Rival hit") : "You took a hit";
@@ -1410,7 +1765,8 @@
     const { player } = state;
     const gun = activeGun(rival);
     const direct = Math.atan2(player.y - rival.y, player.x - rival.x);
-    if (shotPath(rival, direct, [player]).contact?.target === player) return direct;
+    const path = shotPath(rival, direct, [player]);
+    if (path.contact?.target === player) return direct;
     for (const rail of state.rails) {
       const nx = -rail.ty;
       const ny = rail.tx;
@@ -1422,6 +1778,8 @@
       const angle = Math.atan2(player.y + ny * offset - rival.y, player.x + nx * offset - rival.x);
       if (shotPath(rival, angle, [player]).contact?.target === player) return angle;
     }
+    if (gun.wallPower && !gun.bankBreach && path.contact?.wall?.maxHp &&
+      Math.hypot(player.x - rival.x, player.y - rival.y) < gun.range) return direct;
     return null;
   }
 
@@ -1496,7 +1854,6 @@
 
   function canTakePickup(body, type) {
     if (type === "prototype") return body === state.player && body.loanUntil <= state.elapsed;
-    if (type === "repair") return body.hp < body.maxHp;
     if (type === "aegis") return body.guard < 1;
     return true;
   }
@@ -1559,8 +1916,12 @@
     for (const body of [player, ...rivals]) {
       if (Math.hypot(pickup.x - body.x, pickup.y - body.y) > RADIUS + 14) continue;
       if (!canTakePickup(body, type)) continue;
+      const bonusHull = type === "repair" && body.hp === body.maxHp;
       switch (type) {
-        case "repair": body.hp = Math.min(body.maxHp, body.hp + 1); break;
+        case "repair":
+          if (bonusHull) body.maxHp++;
+          body.hp = Math.min(body.maxHp, body.hp + 1);
+          break;
         case "overdrive":
           body.boostedUntil = elapsed + OVERDRIVE_SECONDS;
           body.cooldown = Math.min(body.cooldown, activeGun(body).reload * .63);
@@ -1577,7 +1938,8 @@
       }
       state.pickup = null;
       spark(pickup.x, pickup.y, PICKUPS[type].color, 12);
-      say(type === "prototype" ? `Prototype: ${body.loanGun.name}` : body === player ? `${PICKUPS[type].name} acquired` : `Rival acquired ${PICKUPS[type].name}`);
+      if (bonusHull) say(body === player ? "Bonus hull · +1 max life" : "Rival gained +1 max life");
+      else say(type === "prototype" ? `Prototype: ${body.loanGun.name}` : body === player ? `${PICKUPS[type].name} acquired` : `Rival acquired ${PICKUPS[type].name}`);
       sound("pickup");
       break;
     }
@@ -1671,7 +2033,7 @@
     painter.stroke();
   }
 
-  function buildFloor(steel, railPaths) {
+  function buildFloor(cover, railPaths, splitter) {
     const surface = document.createElement("canvas");
     surface.width = WIDTH;
     surface.height = HEIGHT;
@@ -1700,20 +2062,67 @@
     floor.lineWidth = 1.5;
     floor.strokeRect(16, 16, WIDTH - 32, HEIGHT - 32);
 
-    for (const { x, y, w, h } of steel) {
+    for (const { x, y, w, h, material, hp, maxHp, tilt, gate } of cover) {
+      if (hp === 0) continue;
+      floor.save();
+      if (tilt) {
+        floor.translate(x + w / 2, y + h / 2);
+        floor.rotate(tilt);
+        floor.translate(-x - w / 2, -y - h / 2);
+      }
+      const palette = WALL_MATERIALS[material];
       floor.fillStyle = "#0b2119";
       floor.fillRect(x + 4, y + 6, w, h);
-      floor.fillStyle = "#4e7060";
+      floor.fillStyle = palette.fill;
       floor.fillRect(x, y, w, h);
-      floor.strokeStyle = "#879f89";
+      floor.strokeStyle = palette.edge;
       floor.strokeRect(x + .5, y + .5, w - 1, h - 1);
-      line(floor, x + 4, y + 5, x + w - 4, y + 5, "#b0c3a785", 2);
-      line(floor, x + 4, y + h - 5, x + w - 4, y + h - 5, "#24483a", 2);
-      for (const pin of [x + 8, x + w - 8]) {
-        floor.fillStyle = "#26493b";
-        floor.fillRect(pin - 1.5, y + 10, 3, 5);
-        floor.fillRect(pin - 1.5, y + h - 15, 3, 5);
+      line(floor, x + 4, y + 5, x + w - 4, y + 5, palette.light, 2);
+      line(floor, x + 4, y + h - 5, x + w - 4, y + h - 5, palette.dark, 2);
+      if (material === "volatile") {
+        for (let i = 0; i < 3; i++) {
+          floor.fillStyle = i < hp ? palette.light : palette.dark;
+          floor.fillRect(x + 7 + i * 12, y + h / 2 - 5, 8, 10);
+        }
+        line(floor, x + 4, y + 9, x + 11, y + 2, palette.light, 2);
+        line(floor, x + w - 11, y + h - 2, x + w - 4, y + h - 9, palette.light, 2);
+      } else if (material === "steel") {
+        for (const pin of [x + 8, x + w - 8]) {
+          floor.fillStyle = palette.dark;
+          floor.fillRect(pin - 1.5, y + 10, 3, 5);
+          floor.fillRect(pin - 1.5, y + h - 15, 3, 5);
+        }
+      } else {
+        for (let row = 12; row < h - 5; row += material === "wood" ? 9 : 13) {
+          line(floor, x + 2, y + row, x + w - 2, y + row, palette.dark, 1);
+          if (material === "stone") {
+            for (let column = row % 2 ? 11 : 23; column < w - 4; column += 25) {
+              line(floor, x + column, y + row - 8, x + column, y + row, palette.dark, 1);
+            }
+          }
+        }
+        const cracks = Math.ceil(3 * (maxHp - hp) / maxHp);
+        for (let crack = 0; crack < cracks; crack++) {
+          const startX = x + w * (.26 + crack * .22);
+          const startY = y + h * (crack % 2 ? .64 : .24);
+          floor.strokeStyle = palette.dark;
+          floor.lineWidth = 2;
+          const fracture = new Path2D(`M${startX - 9} ${startY - 6}l7 6l-3 5l10 4l3 5`);
+          floor.stroke(fracture);
+        }
       }
+      if (gate) {
+        floor.strokeStyle = "#ffe1ad";
+        floor.stroke(new Path2D(`M${x + w / 2 - 9} ${y + 14}l9-8l9 8M${x + w / 2} ${y + 6}v8`));
+      }
+      floor.restore();
+    }
+    if (splitter) {
+      const [[x, y], [endX]] = splitter;
+      const armed = cover.some((wall) => wall.gate && wall.hp === 0);
+      line(floor, x, y, endX, y, armed ? "#be91fb" : "#665983", RAIL_RADIUS * 2);
+      line(floor, x, y, endX, y, armed ? "#f5dcff" : "#a69cb9", 4);
+      for (let tick = x + 5; tick < endX - 2; tick += 10) line(floor, tick, y - 3, tick + 3, y + 3, "#463757", 1.5);
     }
 
     for (const path of railPaths) {
@@ -1741,6 +2150,8 @@
   function drawTank(body, painter = ctx, portrait = false) {
     painter.save();
     painter.translate(body.x, body.y);
+    const size = body.size ?? body.boss?.size ?? 1;
+    painter.scale(size, size);
     const chassisAngle = body.chassisAngle ?? body.angle;
     painter.rotate(chassisAngle);
     const flashing = !portrait && preferences.impact && !reducedMotion.matches && body.hurt > .15 && state.phase === "playing";
@@ -1849,6 +2260,16 @@
         ctx.fillRect(barrelX + 19, -4, 7, 8);
         for (const y of [-5, 3]) line(ctx, -13, y, 0, y, boss.trim, 2);
         break;
+      default: {
+        const armor = BOSS_ARMOR[boss.sprite];
+        ctx.fillStyle = "#182b2a";
+        const shape = new Path2D(armor.shape);
+        ctx.fill(shape);
+        ctx.stroke(shape);
+        ctx.stroke(new Path2D(armor.trim));
+        ctx.fillStyle = color;
+        for (const [y, length, width] of armor.barrels) ctx.fillRect(barrelX, y - width / 2, length, width);
+      }
     }
     // Reinforcements return in later series with a different set of track markings.
     for (let band = 1; band < boss.series && band <= 5; band++) {
@@ -2012,7 +2433,7 @@
   function drawWorkshopPreview(seconds) {
     const preview = byId("preview-art");
     const art = preview.getContext("2d");
-    const { gun, system } = previewSelection;
+    const { gun, system, current, next } = previewSelection;
     const color = gun ? WEAPON_ROLES[gun.role].color : PLAYER;
     const frozen = reducedMotion.matches;
     const cycle = frozen ? .53 : (seconds / 1.65) % 1;
@@ -2026,10 +2447,31 @@
     art.stroke(new Path2D("M8 22V8H26M214 8H232V22M232 98V112H214M26 112H8V98"));
     const drive = system?.key === "speed";
     const shield = system?.key === "shield";
-    const tankX = gun ? 37 : drive ? 80 + cycle * 90 : 120;
+    if (drive) {
+      const start = 40;
+      const finish = 205;
+      const progress = frozen ? .85 : (seconds % 3.15) / 2.65;
+      for (const y of [48, 94]) line(art, 23, y + 15, 222, y + 15, "#47746a");
+      art.fillStyle = "#a2b6aa";
+      for (let y = 26; y < 111; y += 8) art.fillRect(finish, y, 5, 4);
+      for (const [index, [stats, paint, label]] of [[current, "#a2aaa7", "CURRENT"], [next, PLAYER, "UPGRADE"]].entries()) {
+        const y = index ? 94 : 48;
+        const distance = Math.min(finish - start, (finish - start) * progress * stats.speed / next.speed);
+        const phase = distance % 6;
+        art.save();
+        art.translate(start + distance, y);
+        art.scale(.66, .66);
+        drawTank({ x: 0, y: 0, angle: 0, color: paint, treads: [phase, phase], recoil: 0 }, art, true);
+        art.restore();
+        art.fillStyle = paint;
+        art.font = "bold 9px ui-monospace, monospace";
+      art.fillText(label, 23, y - 16);
+      }
+      return;
+    }
+    const tankX = gun ? 37 : 120;
     const angle = gun?.role === "bank" ? -.57 : 0;
-    const phase = drive ? cycle * 96 % 6 : 0;
-    drawTank({ x: tankX, y: 67, angle, color, treads: [phase, phase], recoil: 0, stats: { gun } }, art, true);
+    drawTank({ x: tankX, y: 67, angle, color, recoil: 0, stats: { gun } }, art, true);
     if (shield) {
       art.strokeStyle = color;
       art.lineWidth = 1.4;
@@ -2051,16 +2493,18 @@
       if (gun.role === "bank") {
         return [58 + 144 * progress, 54 - 34 * Math.min(1, progress / .4) + Math.max(0, progress - .4) * (93 + shard * 19)];
       }
-      const x = 62 + 134 * progress;
+      const x = Math.abs(shot) > 2 ? 29 - 25 * progress : 62 + 134 * progress;
       const y = 67 + (gun.lock ? Math.sin(progress * Math.PI) * 22 + Math.sin(shot) * 49 * progress * (1 - progress) : Math.sin(shot) * progress * 96);
       return [x, y];
     }
     const waves = gun.role === "rapid" ? (gun.reload < .23 ? 4 : 3) : 1;
     for (let wave = 0; wave < waves; wave++) {
       const progress = (cycle + wave / waves) % 1;
-      for (const shot of shotAngles(gun, 0)) {
-        for (const shard of gun.split && progress >= .4 ? [-1, 1] : [0]) {
-          const traveled = Math.min(1, progress * (gun.blast ? 1.27 : 1.04));
+      for (const [index, shot] of shotAngles(gun, 0).entries()) {
+        const shards = gun.split === 3 ? [-1, 0, 1] : [-1, 1];
+        for (const shard of gun.split && progress >= .4 ? shards : [0]) {
+          const pacing = gun.ripple ? 1.16 - Math.abs(index - 2) * .18 : 1;
+          const traveled = Math.min(1, progress * (gun.blast ? 1.27 : 1.04) * pacing);
           const [x, y] = point(traveled, shot, shard);
           const previous = point(Math.max(0, traveled - .035), shot, shard);
           if (gun.blast && traveled === 1) {
@@ -2199,6 +2643,18 @@
 
   function drawImpact(impact) {
     const progress = Math.min(1, impact.age / .34);
+    if (impact.toX !== undefined) {
+      const dx = impact.toX - impact.x;
+      const dy = impact.toY - impact.y;
+      ctx.save();
+      ctx.globalAlpha = 1 - progress;
+      const arc = new Path2D(`M${impact.x} ${impact.y}l${dx * .34 - dy * .12} ${dy * .34 + dx * .12}l${dx * .24 + dy * .22} ${dy * .24 - dx * .22}L${impact.toX} ${impact.toY}`);
+      ctx.strokeStyle = impact.color;
+      ctx.lineWidth = 2.5;
+      ctx.stroke(arc);
+      ctx.restore();
+      return;
+    }
     const expansion = 1 - (1 - progress) ** 2;
     const radius = impact.blast ? impact.blast * (reducedMotion.matches ? 1 : .14 + .86 * expansion) : 7 + 53 * expansion;
     ctx.save();
@@ -2240,6 +2696,7 @@
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
       ctx.translate(newest.dx * shake * Math.cos(newest.age * 92), newest.dy * shake * Math.cos(newest.age * 92) + shake * Math.sin(newest.age * 79) * .6);
     }
+    floor ??= buildFloor(state.cover, state.railPaths, state.arena.splitter);
     ctx.drawImage(floor, 0, 0);
     if (state.phase === "playing" && (preferences.guide || state.elapsed < 12)) {
       const gun = activeGun(state.player);
@@ -2273,7 +2730,7 @@
     ctx.globalAlpha = 1;
     state.sparks = state.sparks.filter((particle) => particle.life > 0);
     for (const impact of state.impacts) {
-      if (showImpact || impact.blast) drawImpact(impact);
+      if (showImpact || impact.blast || impact.toX !== undefined) drawImpact(impact);
       impact.age += dt;
     }
     state.impacts = state.impacts.filter((impact) => impact.age < .34);

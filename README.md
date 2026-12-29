@@ -14,16 +14,35 @@ For offline play, open [index.html](index.html). Open [requirements/index.html](
 
 ## Workshop ammunition
 
-Each tier offers one gun for each combat advantage. The first four bosses unlock tiers 1–4. Later bosses keep offering tier 4 guns and tank upgrades. Guns come as a package with their own damage, reload, range, projectile speed, and firing pattern.
+Each tier offers one gun for each combat advantage. The first six bosses unlock tiers 1–6. Later bosses keep offering tier 6 guns and tank upgrades. The workshop compares each gun’s damage, reload, shot speed, and reach against the equipped weapon. Each drive upgrade makes the tank 12% faster than its current speed.
 
-| Advantage | Tier 1 | Tier 2 | Tier 3 | Tier 4 |
-| --- | --- | --- | --- | --- |
-| Suppression | Needle Driver fires light darts fast | Pulse Repeater trades range for cadence | Cycler fires stronger short-range bolts | Overclock has the fastest reload and shortest reach |
-| Spread | Scattergun fires a tight three-shot fan | Trident fires a wider, heavier trio | Shredder covers a lane with five shells | Flak Curtain fills a short corridor with seven |
-| Area damage | Siege Slug deals heavy proximity damage | Nova Mortar trades speed for a wider blast | Quake Orb hits harder across a broad radius | Sunburst makes the largest blast and reloads slowest |
-| Guidance | Tracker bends toward visible tanks within 115 px | Wasp Pair launches two light seekers | Hunter locks within 185 px and hits harder | Oracle Swarm launches three seekers with 210 px lock-on |
-| Ricochet | Rail Jack adds damage on the first bank | Bumper stacks damage over two banks | Switchblade splits into two shards on the first bank | Pinball Engine gains damage on all three banks |
+| Advantage | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Tier 5 | Tier 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Suppression | Needle Driver fires light darts fast | Pulse Repeater trades range for cadence | Cycler fires stronger short-range bolts | Overclock fires fastest at short range | Arc Stapler chains to one exposed tank | Phase Lance pierces the first target |
+| Spread | Scattergun fires a tight three-shot fan | Trident fires a wider, heavier trio | Shredder covers a lane with five shells | Flak Curtain fills a short corridor with seven | Ripple Volley fans out at staggered speeds | Crosswind sends a sixth shot backward |
+| Area damage | Siege Slug deals heavy proximity damage | Nova Mortar trades speed for a wider blast | Quake Orb hits harder across a broad radius | Sunburst has the widest blast | Breach Charge damages cover on contact | Kiln Breaker damages multiple exposed walls |
+| Guidance | Tracker acquires visible tanks close by | Wasp Pair launches two light seekers | Hunter reaches farther and hits harder | Oracle Swarm launches three long-range seekers | Latch Seeker detonates on a close pass | Counterturn locks on after banking |
+| Ricochet | Rail Jack adds damage on the first bank | Bumper stacks damage over two banks | Switchblade splits in two on its first bank | Pinball Engine gains damage on all three banks | Corner Drill can break stone after banking | Lattice Driver splits into three banked shards |
+
+The ten concepts in tiers 5–6 were selected from twenty. The other ten concepts are:
+
+| Concept | Advantage |
+| --- | --- |
+| Afterimage | Leaves a delayed second shot along the same lane |
+| Streak Mine | Drops a stationary charge at the end of its flight |
+| Frost Dart | Slows the target’s next turn |
+| Hookshot | Pulls a struck tank a short distance |
+| Screen Shredder | Spreads a cloud of close-range fragments |
+| Halo Burst | Rings the tank with outward shots |
+| Compass Round | Turns toward the closest wall gap mid-flight |
+| Shatter Wake | Leaves damaging fragments along a banked path |
+| Drill Swarm | Sends several short-range breaching charges |
+| Ghost Marker | Tags an opponent to amplify a follow-up shot |
 
 Easy gives the player extra hull and caps rival squads at two. Medium caps them at three. Insane brings up to four tougher, faster rivals with shorter warnings. Bosses and some rivals gain weapons as the run progresses.
 
-Alongside Repair and Overdrive, arenas drop Turbo Treads, Aegis, Rail Charge, Shell Jammer, and Prototype Crates. A Prototype Crate only drops at low player hull and lends a gun one or two tiers above the equipped weapon for 13 seconds.
+Trishot opens every run. The other fourteen bosses are shuffled within increasingly difficult groups. Mitosis splits into two smaller rapid-fire tanks on its third shot hit, Aegis Prime raises a shield at half hull, and Blitz Engine goes into overdrive.
+
+From level 4, arenas mix mirrored and rotated cover patterns with angled and curved rails. Steel holds up under fire, wood splinters under sustained fire, and stone takes specialized ammunition such as Breach Charge, a banked Corner Drill, or Kiln Breaker. Later arenas add wooden panels that expose a splitter rail when broken, and marked volatile walls that detonate on their third projectile hit.
+
+Repair restores one hull point. At full hull it adds one to both current and maximum hull for that level. Alongside Repair and Overdrive, arenas drop Turbo Treads, Aegis, Rail Charge, Shell Jammer, and Prototype Crates. A Prototype Crate only drops at low player hull and lends a gun one or two tiers above the equipped weapon for 13 seconds.
