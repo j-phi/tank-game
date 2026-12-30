@@ -2815,7 +2815,7 @@
   }
 
   function isPaused() {
-    return pauseReasons.size > 0 || settingDialog.open || instructions.open || byId("playground-dialog")?.open;
+    return pauseReasons.size > 0 || settingDialog.open || instructions.open || byId("playground-dialog")?.open === true;
   }
 
   function canPlay() {
