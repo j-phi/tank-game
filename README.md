@@ -7,8 +7,8 @@ Ricochet Rally is a browser arcade game. Bank shots around cover and face a stro
 For offline play, open [index.html](index.html). Open [requirements/index.html](requirements/index.html) for the Tank Lab concept showcase. Both pages require no build step.
 
 - **Keyboard** — WASD or arrow keys to drive and aim, Space to fire, R to restart.
-- **Touch** — Drag the joystick to steer and tap or hold Fire.
-- **Fullscreen** — Use the expand icon beside Settings to enter or exit. Browsers without native fullscreen use an expanded in-page view.
+- **Touch** — Drag the joystick to steer and tap or hold Fire. Open the in-game menu for settings, fullscreen, or restart.
+- **Fullscreen** — Use the expand icon beside Settings or the in-game menu. On iPhone, use Safari’s **Add to Home Screen** and open the game from that icon for play without Safari’s address bar.
 - **Controller** — Use the left stick or D-pad to steer and pick workshop upgrades. Fire with A on Xbox, Cross on PlayStation, or the right trigger. Start or Options pauses, resumes, and continues between levels.
 - **Between levels** — Press Enter or use the on-screen button to continue. Space stays reserved for shooting. Esc from a regular level-clear screen restarts at level one.
 - **Settings** — Choose Easy, Medium, or Insane. Difficulty and base life changes apply at the next level or new game. The gear also opens the visual controls guide and lets you toggle CRT scanlines, corners, phosphor, glow, impact, sound, and aiming guides.
