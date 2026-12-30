@@ -10,7 +10,7 @@ For offline play, open [index.html](index.html). Open [requirements/index.html](
 - **Touch** — Drag the joystick to steer and tap or hold Fire. Open the in-game menu for settings, fullscreen, or restart.
 - **Fullscreen** — Use the expand icon beside Settings or the in-game menu. On iPhone, use Safari’s **Add to Home Screen** and open the game from that icon for play without Safari’s address bar.
 - **Controller** — Use the left stick or D-pad to steer and pick workshop upgrades. Fire with A on Xbox, Cross on PlayStation, or the right trigger. Start or Options pauses, resumes, and continues between levels.
-- **Between levels** — Press Enter or use the on-screen button to continue. Space stays reserved for shooting. Esc from a regular level-clear screen restarts at level one.
+- **Between levels** — Press Enter or use the on-screen button to continue. Space stays reserved for shooting. Easy and Medium retry the same level with the upgrades you earned. Insane starts a new run at level one after a loss.
 - **Settings** — Choose Easy, Medium, or Insane. Difficulty and base life changes apply at the next level or new game. The gear also opens the visual controls guide and lets you toggle CRT scanlines, corners, phosphor, glow, impact, sound, and aiming guides.
 
 ## Admin playground
@@ -46,7 +46,7 @@ The ten concepts in tiers 5–6 were selected from twenty. The other ten concept
 | Drill Swarm | Sends several short-range breaching charges |
 | Ghost Marker | Tags an opponent to amplify a follow-up shot |
 
-Easy gives the player extra hull and caps rival squads at two. Medium caps them at three. Insane brings up to four tougher, faster rivals with shorter warnings. Bosses and some rivals gain weapons as the run progresses.
+Easy gives the player extra hull and caps rival squads at two. Medium caps them at three. Insane brings up to four tougher, faster rivals with shorter warnings. Some rivals chase, others set up bank shots, and later squads flank. Across all three difficulties, advancing rivals react sooner, lead moving targets, and can find two-bank shots.
 
 Trishot opens every run. The other fourteen bosses are shuffled within increasingly difficult groups. Mitosis splits into two smaller tanks on its third shot hit. Move during the opening after the split, then use the gaps between their bursts. Aegis Prime raises a shield at half hull, and Blitz Engine goes into overdrive.
 

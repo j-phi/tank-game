@@ -91,6 +91,15 @@
   .screen { position: relative; background: #152b24; border-block: 1px solid var(--line); isolation: isolate; }
   #arena { display: block; width: 100%; aspect-ratio: 800 / 460; }
   #arena:focus-visible { outline-offset: -4px; }
+  .upgrade-notice {
+    position: absolute; z-index: 2; top: .55rem; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: .4rem; max-width: calc(100% - 1rem);
+    padding: .3rem .6rem; border: 1px solid #9bce70; border-radius: 5px;
+    color: #ecffc8; background: #11281ff5; box-shadow: 0 0 12px #a9e36935;
+    font: 700 clamp(.64rem, 2.4vw, .8rem)/1.3 var(--mono); text-align: center;
+    pointer-events: none;
+  }
+  .upgrade-notice svg { flex: 0 0 .85rem; width: .85rem; height: .85rem; color: var(--lime); }
   .crt .screen::after, .crt .landing::after {
     content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none;
     background: var(--crt-corners, none), var(--crt-lines, none), var(--crt-mask, none);
@@ -324,7 +333,7 @@
     .layout { min-height: calc(100svh - 51px); scroll-margin-top: 51px; padding-top: .55rem; }
   }
   @media (pointer: coarse) {
-    :root { overscroll-behavior: none; }
+    :root { overscroll-behavior: none; touch-action: manipulation; }
     body {
       display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
       padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -442,6 +451,10 @@
       </div>
       <div class="screen" id="game-screen">
         <canvas id="arena" width="800" height="460" aria-label="Top-down tank arena. Lime rails bounce shots and steel blocks stop them." tabindex="0">This game needs Canvas 2D.</canvas>
+        <div class="upgrade-notice" id="upgrade-notice" role="status" hidden>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 3 3 7-7"/></svg>
+          <span id="upgrade-notice-copy"></span>
+        </div>
         <section class="landing" id="title-screen" aria-labelledby="title">
           <h1 class="sr-only" id="title">Ricochet Rally</h1>
           <canvas id="poster-space" aria-hidden="true"></canvas>
@@ -911,6 +924,7 @@
     return {
       speed: BASE_DRIVE_SPEED * (1 + DRIVE_STEP) ** driveRank,
       driveRank,
+      shieldRank: ranks.shield ?? 0,
       shield: preferences.playerLife + difficulty.playerLife + (ranks.shield ?? 0),
       gun: WEAPONS.get(ranks.gun) ?? FIELD_CANNON,
       damageScale: 1
@@ -998,12 +1012,12 @@
     return { cover, rails, mines, splitter };
   }
 
-  function newRound(phase = "playing", level = 1, scenario = null) {
+  function newRound(phase = "playing", level = 1, scenario = null, retry = null) {
     clearInput();
     pauseReasons.delete("manual");
     pauseReasons.delete("background");
     timeDebt = 0;
-    const arena = scenario?.arena ?? (level >= 4 ? generateArena(level) : state?.phase === "ready" && level === 1
+    const arena = scenario?.arena ?? retry?.arena ?? (level >= 4 ? generateArena(level) : state?.phase === "ready" && level === 1
       ? state.arena
       : choose(arenas.filter((entry) => entry !== state?.arena)));
     const cover = (scenario ? arena.cover : [...cornerBlocks, ...arena.cover]).map((block, index) => {
@@ -1014,6 +1028,8 @@
     const boss = scenario ? scenario.boss : bossForLevel(level);
     const completedBosses = Math.floor((level - 1) / 3);
     const difficulty = DIFFICULTIES[scenario?.difficulty ?? preferences.difficulty];
+    const skill = Math.min(1, 1 - Math.exp(-.045 * (level - 1)) +
+      (difficulty === DIFFICULTIES.insane ? .22 : difficulty === DIFFICULTIES.medium ? .1 : 0));
     const railPaths = arena.rails ?? openingRails;
     const rails = railSegments(railPaths);
     if (arena.splitter) {
@@ -1021,7 +1037,7 @@
       rails.push({ ...segment, gate: cover.find((wall) => wall.gate) });
     }
     const count = boss ? 1 : scenario?.rivalSpawns.length ?? Math.min(difficulty.squad, level);
-    const spawnOffset = Math.floor(Math.random() * rivalSpawns.length);
+    const spawnOffset = retry?.spawnOffset ?? Math.floor(Math.random() * rivalSpawns.length);
     const pace = level - 1;
     const bossPace = completedBosses / (completedBosses + 4);
     const armor = Math.min(4, completedBosses) + Math.floor(Math.max(0, completedBosses - 4) / 3);
@@ -1041,9 +1057,12 @@
         hitCap: boss ? difficulty.bossHitCap : Infinity,
         gun: scenario?.rivalGun ?? rivalGun(completedBosses, difficulty, boss, index)
       };
+      const tactic = boss ? (["dart", "blitz", "warden"].includes(boss.sprite) ? "pursuit" :
+        boss.role === "bank" || boss.role === "blast" ? "bank" : "flank") :
+        stats.gun.role === "bank" ? "bank" : ["pursuit", "bank", level >= 4 ? "flank" : "pursuit"][index % 3];
       return {
         ...tank(x, y, 0, boss?.color ?? RIVAL, stats),
-        boss, patrol: patrols[slot], waypoint: Math.floor(Math.random() * patrols[slot].length), blockedFor: 0,
+        boss, tactic, skill, patrol: patrols[slot], waypoint: Math.floor(Math.random() * patrols[slot].length), blockedFor: 0,
         windup: (boss ? .61 - .16 * bossPace : .38 + .33 * Math.exp(-.21 * pace)) * difficulty.windup,
         recovery: (boss ? 1.06 - .29 * bossPace : .58 + 1.02 * Math.exp(-.19 * pace)) * difficulty.recovery,
         nextShot: 1.25 + index * .54 + Math.random() * .34,
@@ -1056,10 +1075,12 @@
       const [x, y] = arena.mines[(level + index) % arena.mines.length];
       return { x, y };
     });
+    const playerSpawn = scenario?.playerSpawn ?? retry?.playerSpawn ?? choose(playerSpawns);
     state = {
       phase, level, arena, boss, difficulty, rails, railPaths, cover, maxBounces: completedBosses ? 3 : 1,
       walls: [...cover, ...rails, ...borders], elapsed: 0, notice: "", noticeUntil: 0,
-      player: tank(...(scenario?.playerSpawn ?? choose(playerSpawns)), scenario ? 0 : Math.PI, PLAYER, playerStats(scenario?.upgrades, difficulty)), rivals,
+      player: tank(...playerSpawn, scenario ? 0 : Math.PI, PLAYER, playerStats(scenario?.upgrades, difficulty)), rivals,
+      entry: { arena, spawnOffset, playerSpawn },
       practice: scenario?.practice,
       mines,
       shells: [], sparks: [], impacts: [], pickup: null, drops: 0, nextDrop: 8, dropAfter: 8
@@ -1070,13 +1091,13 @@
     updateHud(true);
   }
 
-  function startLevel(level = 1) {
+  function startLevel(level = 1, retry = null) {
     enableAudio();
-    if (level === 1) {
+    if (level === 1 && !retry) {
       upgrades = {};
       bossLineup = [];
     }
-    newRound("playing", level);
+    newRound("playing", level, null, retry);
     if (!touchLayout.matches) byId("duel").scrollIntoView();
     canvas.focus({ preventScroll: true });
     if (!instructionsSeen) {
@@ -1152,7 +1173,8 @@
       byId("round-title").textContent = state.result;
       byId("round-copy").textContent = state.practice ? state.practiceSummary : lost ? "Your tank was destroyed" : "The level ended in a tie.";
       byId("round-detail").textContent = state.resultDetail ?? "";
-      byId("play").textContent = state.practice ? "Replay test" : "Restart at level 1";
+      byId("play").textContent = state.practice ? "Replay test" :
+        state.difficulty === DIFFICULTIES.insane ? "Restart at level 1" : `Retry level ${state.level}`;
     } else if (paused) {
       byId("round-title").textContent = "Duel paused";
       byId("round-copy").textContent = "Resume when you’re ready.";
@@ -1265,7 +1287,18 @@
     return state.rivals.reduce((total, rival) => ({ hp: total.hp + rival.hp, maxHp: total.maxHp + rival.maxHp }), { hp: 0, maxHp: 0 });
   }
 
+  function showInstalledUpgrade(key) {
+    const gun = WEAPONS.get(key);
+    const copy = gun ? `${gun.name} equipped` : key === "speed"
+      ? `Drive upgraded · +${Math.round(DRIVE_STEP * 100)}% speed` : "Shield upgraded · +1 hull";
+    state.upgradeInstalled = true;
+    byId("upgrade-notice").hidden = false;
+    byId("upgrade-notice-copy").textContent = copy;
+  }
+
   function updateHud(reset = false) {
+    const upgradeVisible = state.upgradeInstalled && state.phase === "playing" && !isPaused() && state.elapsed < 2.6;
+    byId("upgrade-notice").hidden = !upgradeVisible;
     const overtime = !state.boss && state.elapsed >= 75;
     const remaining = Math.max(0, Math.ceil((state.boss || overtime ? 90 : 75) - state.elapsed));
     const clock = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
@@ -1278,6 +1311,10 @@
       const caption = state.boss ? "Boss" : state.rivals.length > 1 ? "Rivals" : "Rival";
       byId("rival-label").textContent = caption;
       hullMeters[1].setAttribute("aria-label", `${caption} hull`);
+      const eliteCount = state.rivals.filter((rival) => threatRank(rival) > 0).length;
+      if (state.boss) hullMeters[1].setAttribute("aria-description", `${state.boss.name}, boss tank`);
+      else if (eliteCount) hullMeters[1].setAttribute("aria-description", `${eliteCount} heavy or upgraded rival ${eliteCount === 1 ? "tank" : "tanks"}`);
+      else hullMeters[1].removeAttribute("aria-description");
     }
     const players = [state.player, rivalHull()];
     for (const [index, meter] of hullMeters.entries()) {
@@ -1763,7 +1800,7 @@
       boss: { ...body.boss, sprite: "clone", ability: null },
       hp: index ? remaining - firstHp : firstHp,
       waypoint: (body.waypoint + index * 2) % body.patrol.length,
-      warning: null, burst: null, splitGroup, nextShot: splitGroup.readyAt + index * .22,
+      warning: null, burst: null, splitGroup, destination: null, rethink: 0, nextShot: splitGroup.readyAt + index * .22,
       windup: body.windup, recovery: body.recovery
     }));
     state.rivals.splice(state.rivals.indexOf(body), 1, ...rivals);
@@ -1862,26 +1899,156 @@
     }
   }
 
+  function bankAim(rival, target, rebounds) {
+    const gun = activeGun(rival);
+    const directionTo = (point) => Math.atan2(point.y - rival.y, point.x - rival.x);
+    const rails = state.rails.map((rail) => {
+      const nx = -rail.ty;
+      const ny = rail.tx;
+      const side = (point) => (point.x - rail.x) * nx + (point.y - rail.y) * ny;
+      return { rail, nx, ny, from: side(rival), to: side(target) };
+    });
+    const mirror = (point, face, side) => {
+      const { nx, ny, rail } = face;
+      const distance = (point.x - rail.x) * nx + (point.y - rail.y) * ny;
+      const offset = 2 * (Math.sign(side) * (RAIL_RADIUS + gun.radius) - distance);
+      return { x: point.x + offset * nx, y: point.y + offset * ny };
+    };
+    const valid = (angle, count) => {
+      const path = shotPath(rival, angle, [target]);
+      return path.contact?.target === target && path.bounces === count;
+    };
+    for (const face of rails) {
+      if (face.from * face.to <= 0) continue;
+      const angle = directionTo(mirror(target, face, face.from));
+      if (valid(angle, 1)) return angle;
+    }
+    if (rebounds < 2 || gun.range < 680) return null;
+    // Restrict the two-bank search to the longest faces so late squads can still aim cheaply.
+    const longer = rails.slice().sort((a, b) => b.rail.length - a.rail.length).slice(0, 6);
+    for (const first of longer) {
+      for (const last of longer) {
+        if (first === last || Math.abs(first.from) < 20 || Math.abs(last.to) < 20) continue;
+        const angle = directionTo(mirror(mirror(target, last, last.to), first, first.from));
+        if (valid(angle, 2)) return angle;
+      }
+    }
+    return null;
+  }
+
   function aimBot(rival) {
     const { player } = state;
     const gun = activeGun(rival);
     const direct = Math.atan2(player.y - rival.y, player.x - rival.x);
     const path = shotPath(rival, direct, [player]);
-    if (path.contact?.target === player) return direct;
-    for (const rail of state.rails) {
-      const nx = -rail.ty;
-      const ny = rail.tx;
-      const playerSide = (player.x - rail.x) * nx + (player.y - rail.y) * ny;
-      const rivalSide = (rival.x - rail.x) * nx + (rival.y - rail.y) * ny;
-      if (playerSide * rivalSide <= 0) continue;
-      const surface = Math.sign(rivalSide) * (RAIL_RADIUS + gun.radius);
-      const offset = 2 * (surface - playerSide);
-      const angle = Math.atan2(player.y + ny * offset - rival.y, player.x + nx * offset - rival.x);
-      if (shotPath(rival, angle, [player]).contact?.target === player) return angle;
+    const skill = rival.skill;
+    const travel = Math.hypot(player.x - rival.x, player.y - rival.y) / gun.speed;
+    const lead = Math.min(.62, travel + rival.windup * .42) * skill;
+    const prediction = { ...player, x: player.x + player.vx * lead, y: player.y + player.vy * lead };
+    const target = skill >= .18 && Math.hypot(player.vx, player.vy) > 32 &&
+      !state.walls.some((wall) => overlapsWall(prediction.x, prediction.y, wall)) ? prediction : player;
+    const rebounds = skill >= .49 ? state.maxBounces : 1;
+    if (rival.tactic === "bank") {
+      const angle = bankAim(rival, target, rebounds);
+      if (angle !== null) return angle;
     }
+    if (target !== player) {
+      const angle = Math.atan2(target.y - rival.y, target.x - rival.x);
+      if (shotPath(rival, angle, [target]).contact?.target === target) return angle;
+    }
+    if (path.contact?.target === player) return direct;
+    const angle = (rival.tactic === "bank" ? null : bankAim(rival, target, rebounds)) ??
+      (target !== player ? bankAim(rival, player, 1) : null);
+    if (angle !== null) return angle;
     if (gun.wallPower && !gun.bankBreach && path.contact?.wall?.maxHp &&
       Math.hypot(player.x - rival.x, player.y - rival.y) < gun.range) return direct;
     return null;
+  }
+
+  function rivalTravel(rival, from, to) {
+    const distance = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const steps = Math.max(1, Math.ceil(distance / 13));
+    const hull = RADIUS * rival.size;
+    for (let step = 1; step <= steps; step++) {
+      const x = from[0] + (to[0] - from[0]) * step / steps;
+      const y = from[1] + (to[1] - from[1]) * step / steps;
+      if (x < hull + 16 || x > WIDTH - hull - 16 || y < hull + 16 || y > HEIGHT - hull - 16 ||
+        state.walls.some((wall) => overlapsWall(x, y, wall, hull))) return false;
+      if (rival.skill >= .55 && state.mines.some((mine) => Math.hypot(x - mine.x, y - mine.y) < hull + 12)) return false;
+    }
+    return true;
+  }
+
+  function rivalRoute(rival, goal) {
+    const start = [rival.x, rival.y];
+    if (rivalTravel(rival, start, goal)) return goal;
+    const size = 28;
+    const columns = Math.ceil(WIDTH / size);
+    const rows = Math.ceil(HEIGHT / size);
+    const cells = columns * rows;
+    const point = (cell) => [((cell % columns) + .5) * size, (Math.floor(cell / columns) + .5) * size];
+    const nearest = (pos) => Math.floor(pos[0] / size) + columns * Math.floor(pos[1] / size);
+    const first = nearest(start);
+    const previous = new Int16Array(cells).fill(-1);
+    previous[first] = first;
+    const queue = [first];
+    let best = first;
+    let bestDistance = Math.hypot(start[0] - goal[0], start[1] - goal[1]);
+    for (let index = 0; index < queue.length; index++) {
+      const current = queue[index];
+      const from = current === first ? start : point(current);
+      const distance = Math.hypot(from[0] - goal[0], from[1] - goal[1]);
+      if (distance < bestDistance) {
+        best = current;
+        bestDistance = distance;
+      }
+      if (distance < size * 1.5 && rivalTravel(rival, from, goal)) {
+        best = current;
+        break;
+      }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = current % columns + dx;
+        const y = Math.floor(current / columns) + dy;
+        const next = y * columns + x;
+        if (x < 0 || x >= columns || y < 0 || y >= rows || previous[next] >= 0 ||
+          !rivalTravel(rival, from, point(next))) continue;
+        previous[next] = current;
+        queue.push(next);
+      }
+    }
+    if (best === first) return null;
+    const route = [];
+    for (let cell = best; cell !== first; cell = previous[cell]) route.push(point(cell));
+    return route.slice(-4).find((candidate) => rivalTravel(rival, start, candidate)) ?? null;
+  }
+
+  function rivalDestination(rival, player) {
+    const pickup = state.pickup;
+    if (pickup?.x > WIDTH / 2 && canTakePickup(rival, pickup.type) &&
+      (pickup.type === "repair" || lowHull(rival))) return [pickup.x, pickup.y];
+    const patrol = rival.patrol[rival.waypoint];
+    const distance = Math.hypot(player.x - rival.x, player.y - rival.y);
+    if (rival.tactic === "pursuit" && distance < 420 + 380 * rival.skill) {
+      const reach = activeGun(rival).role === "fan" ? 130 : 195;
+      if (distance > reach) return [player.x, player.y];
+      const lateral = rival.waypoint % 2 ? 1 : -1;
+      return [rival.x + lateral * (player.y - rival.y) * .65, rival.y - lateral * (player.x - rival.x) * .65];
+    }
+    if (rival.tactic === "bank" && rival.skill >= .22) {
+      const start = [rival.x, rival.y];
+      for (const point of rival.patrol) {
+        const [x, y] = point;
+        if (Math.hypot(x - rival.x, y - rival.y) < 22 || !rivalTravel(rival, start, point)) continue;
+        if (bankAim({ ...rival, x, y }, player, 1) !== null) return point;
+      }
+    }
+    if (rival.tactic === "flank" && rival.skill >= .28 && !openLine(rival, player)) {
+      const x = Math.max(75, Math.min(WIDTH - 75, player.x + (player.x < WIDTH / 2 ? 175 : -175)));
+      const sides = [player.y - 145, player.y + 145].map((y) => Math.max(60, Math.min(HEIGHT - 60, y)));
+      const y = sides.sort((a, b) => Math.abs(a - rival.y) - Math.abs(b - rival.y))[rival.waypoint % 2];
+      return [x, y];
+    }
+    return patrol;
   }
 
   function scheduleBotShot(rival) {
@@ -1938,18 +2105,22 @@
       rival.nextShot = elapsed + .24;
     }
 
-    const pickup = state.pickup;
-    const chasePickup = pickup?.x > WIDTH / 2 && canTakePickup(rival, pickup.type) &&
-      (pickup.type === "repair" || lowHull(rival));
-    const [x, y] = chasePickup ? [pickup.x, pickup.y] : rival.patrol[rival.waypoint];
+    if (elapsed >= (rival.rethink ?? 0) || rival.blockedFor > .5 || (rival.destination &&
+      Math.hypot(rival.x - rival.destination[0], rival.y - rival.destination[1]) < 10)) {
+      if (rival.blockedFor > .5 || (rival.destination &&
+        Math.hypot(rival.x - rival.destination[0], rival.y - rival.destination[1]) < 10)) {
+        rival.waypoint = (rival.waypoint + 1) % rival.patrol.length;
+        rival.blockedFor = 0;
+      }
+      const goal = rivalDestination(rival, player);
+      rival.destination = rivalRoute(rival, goal) ?? rival.patrol[rival.waypoint];
+      rival.rethink = elapsed + 1.05 - .62 * rival.skill;
+    }
+    const [x, y] = rival.destination;
     const offsetX = x - rival.x;
     const offsetY = y - rival.y;
     const distance = Math.hypot(offsetX, offsetY);
-    if (distance < 9 || rival.blockedFor > .7) {
-      rival.waypoint = (rival.waypoint + 1) % rival.patrol.length;
-      rival.blockedFor = 0;
-      return;
-    }
+    if (distance < 5) return;
     const previousX = rival.x;
     const previousY = rival.y;
     moveTank(rival, others, offsetX / distance, offsetY / distance, driveSpeed(rival), dt);
@@ -2256,6 +2427,11 @@
     return surface;
   }
 
+  function threatRank(body) {
+    if (body.boss) return 3;
+    return Math.min(2, Math.max(Math.floor(((body.stats.gun.tier ?? 0) + 1) / 2), Math.floor(body.maxHp / 5)));
+  }
+
   function drawTank(body, painter = ctx, portrait = false) {
     painter.save();
     painter.translate(body.x, body.y);
@@ -2285,6 +2461,26 @@
     painter.fillRect(-15, -8, 31, 16);
     painter.fillStyle = "#294638";
     painter.fillRect(-11, -5, 4, 10);
+    if (!portrait && body === state.player) {
+      if (body.stats.shieldRank > 0) {
+        painter.fillStyle = "#102831";
+        for (const y of [-10, 6]) painter.fillRect(-13, y, 14, 4);
+        painter.fillStyle = "#97e6ff";
+        for (const y of [-10, 8]) painter.fillRect(-12, y, 12, 2);
+      }
+      if (body.stats.driveRank > 0) {
+        painter.fillStyle = "#80f6dd";
+        for (const y of [-15, 10]) {
+          painter.fillRect(-18, y, 3, 5);
+          if (body.stats.driveRank >= 3) painter.fillRect(-13, y, 2, 5);
+        }
+      }
+    } else if (!portrait && !boss && threatRank(body)) {
+      painter.fillStyle = "#513124";
+      for (const y of [-10, 6]) painter.fillRect(-16, y, 12, 4);
+      painter.fillStyle = "#ffbd81";
+      for (const y of [-10, 8]) painter.fillRect(-15, y, 9, 2);
+    }
     painter.rotate(body.angle - chassisAngle);
     painter.beginPath();
     painter.arc(4, 0, 8, 0, Math.PI * 2);
@@ -2311,6 +2507,78 @@
     painter.restore();
   }
 
+  function drawThreatBadge(body) {
+    const rank = threatRank(body);
+    if (!rank) return;
+    ctx.save();
+    ctx.translate(body.x, body.y - 17 * body.size - 10);
+    const color = body.boss ? body.boss.trim : "#ffc18b";
+    ctx.fillStyle = "#171c19";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = body.boss ? 2 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-11, -6);
+    ctx.lineTo(11, -6);
+    ctx.lineTo(11, 2);
+    ctx.lineTo(0, 7);
+    ctx.lineTo(-11, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    if (body.boss) {
+      ctx.moveTo(-5, 0);
+      ctx.lineTo(0, -3);
+      ctx.lineTo(5, 0);
+      ctx.lineTo(0, 3);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    } else if (body.tactic === "bank") {
+      ctx.moveTo(-6, 1);
+      ctx.lineTo(-2, -3);
+      ctx.lineTo(2, 1);
+      ctx.lineTo(6, -3);
+      ctx.stroke();
+    } else if (body.tactic === "flank") {
+      ctx.moveTo(-4, -2);
+      ctx.lineTo(-7, 1);
+      ctx.lineTo(-4, 3);
+      ctx.moveTo(4, -2);
+      ctx.lineTo(7, 1);
+      ctx.lineTo(4, 3);
+      ctx.stroke();
+    } else {
+      ctx.moveTo(-4, 2);
+      ctx.lineTo(0, -2);
+      ctx.lineTo(4, 2);
+      ctx.stroke();
+    }
+    if (rank >= 2) {
+      ctx.fillStyle = color;
+      for (const x of [-15, 12]) ctx.fillRect(x, -4, 3, 4);
+    }
+    ctx.restore();
+  }
+
+  function drawUpgradePulse() {
+    const progress = state.elapsed / .8;
+    const radius = 24 + 13 * progress;
+    ctx.save();
+    ctx.translate(state.player.x, state.player.y);
+    ctx.globalAlpha = .75 * (1 - progress);
+    ctx.strokeStyle = "#d6ff8c";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      ctx.moveTo(x * (radius - 8), y * radius);
+      ctx.lineTo(x * radius, y * radius);
+      ctx.lineTo(x * radius, y * (radius - 8));
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawBarrel(painter, gun, start, color) {
     const accent = gun.role === "standard" ? color : WEAPON_ROLES[gun.role].color;
     painter.fillStyle = accent;
@@ -2322,6 +2590,10 @@
     }
     if (gun.blast || gun.lock || gun.bankBonus) {
       painter.fillRect(start + 16, -width / 2 - 2, 4, width + 4);
+    }
+    if (gun.tier > 0) {
+      painter.fillStyle = "#142b26";
+      for (let ring = 0; ring < Math.ceil(gun.tier / 2); ring++) painter.fillRect(start + 6 + ring * 3, -width / 2, 1.5, width);
     }
   }
 
@@ -2824,9 +3096,14 @@
     }
     state.mines.forEach(drawMine);
     if (state.pickup) drawPickup(state.pickup);
+    if (state.upgradeInstalled && state.phase === "playing" && state.elapsed < .8 && !reducedMotion.matches) {
+      drawUpgradePulse();
+    }
     drawTank(state.player);
     for (const rival of state.rivals) {
-      if (rival.hp > 0) drawTank(rival);
+      if (rival.hp <= 0) continue;
+      drawTank(rival);
+      drawThreatBadge(rival);
     }
     for (const shell of state.shells) drawShell(shell);
     for (const particle of state.sparks) {
@@ -2895,6 +3172,37 @@
   }
 
   function bindTouch() {
+    let tapStart;
+    let lastTap;
+    document.addEventListener("touchstart", (event) => {
+      const touch = event.touches[0];
+      if (event.touches.length !== 1 || !event.target.closest?.("#duel, .mast, dialog")) {
+        tapStart = lastTap = null;
+        return;
+      }
+      tapStart = {
+        x: touch.clientX, y: touch.clientY, at: event.timeStamp,
+        control: event.target.closest("button, a, input, label, select, textarea, summary")
+      };
+    }, { passive: true });
+    document.addEventListener("touchend", (event) => {
+      if (!tapStart || event.touches.length) return;
+      const start = tapStart;
+      tapStart = null;
+      const { clientX: x, clientY: y } = event.changedTouches[0];
+      const at = event.timeStamp;
+      if (at - start.at > 350 || Math.hypot(x - start.x, y - start.y) > 18) {
+        lastTap = null;
+        return;
+      }
+      // Fire uses pointer events, so cancelling the second tap's browser action still allows rapid shots.
+      if (lastTap && lastTap.control === start.control && at - lastTap.at < 320 &&
+        Math.hypot(x - lastTap.x, y - lastTap.y) < 28) {
+        if (event.cancelable) event.preventDefault();
+        lastTap = null;
+      } else lastTap = { x, y, at, control: start.control };
+    }, { passive: false });
+    document.addEventListener("touchcancel", () => { tapStart = lastTap = null; }, { passive: true });
     const stick = byId("stick");
     const fire = byId("fire");
     stick.addEventListener("pointerdown", (event) => {
@@ -2944,6 +3252,10 @@
     document.addEventListener("fullscreenchange", syncFullscreen);
     byId("start").addEventListener("click", () => startLevel());
     const restart = () => state.practice ? state.practice.replay() : startLevel();
+    const retry = () => {
+      if (state.practice || state.difficulty === DIFFICULTIES.insane) restart();
+      else startLevel(state.level, state.entry);
+    };
     byId("touch-restart").addEventListener("click", restart);
     byId("touch-settings").addEventListener("click", () => byId("settings-button").click());
     byId("touch-menu").addEventListener("click", () => {
@@ -2957,7 +3269,7 @@
       if (state.phase === "playing") resumeRound();
       else if (state.phase === "cleared") startLevel(state.level + 1);
       else if (state.phase === "celebration") openWorkshop();
-      else restart();
+      else retry();
     });
     const workshopForm = byId("upgrade-form");
     workshopForm.addEventListener("change", refreshWorkshopPreview);
@@ -2969,6 +3281,7 @@
       if (WEAPONS.has(selected.value)) upgrades.gun = selected.value;
       else upgrades[selected.value] = (upgrades[selected.value] ?? 0) + 1;
       startLevel(state.level + 1);
+      showInstalledUpgrade(selected.value);
     });
     byId("restart").addEventListener("click", restart);
     byId("intermission-restart").addEventListener("click", () => startLevel());
@@ -3034,7 +3347,8 @@
         }
       } else if ((event.code === "KeyR" || (event.code === "Escape" && state.phase === "cleared")) && !event.repeat) {
         event.preventDefault();
-        restart();
+        if (state.phase === "finished") retry();
+        else restart();
       } else if (event.code === "Escape" && state.phase === "playing" && !event.repeat) {
         event.preventDefault();
         if (pauseReasons.size) resumeRound();
