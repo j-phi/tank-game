@@ -25,11 +25,11 @@ Each tier offers one gun for each combat advantage. The first seven bosses unloc
 
 | Advantage | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Tier 5 | Tier 6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Suppression | Needle Driver fires light darts fast | Pulse Repeater trades range for cadence | Cycler fires stronger short-range bolts | Overclock fires fastest at short range | Arc Stapler chains to one exposed tank | Phase Lance pierces the first target |
-| Spread | Scattergun fires a tight three-shot fan | Trident fires a wider, heavier trio | Shredder covers a lane with five shells | Flak Curtain fills a short corridor with seven | Ripple Volley fans out at staggered speeds | Crosswind sends a sixth shot backward |
-| Area damage | Siege Slug deals heavy proximity damage | Nova Mortar trades speed for a wider blast | Quake Orb hits harder across a broad radius | Sunburst has the widest blast | Breach Charge damages cover on contact | Kiln Breaker damages multiple exposed walls |
-| Guidance | Tracker acquires visible tanks close by | Wasp Pair launches two light seekers | Hunter reaches farther and hits harder | Oracle Swarm launches three long-range seekers | Latch Seeker detonates on a close pass | Counterturn locks on after banking |
-| Ricochet | Rail Jack adds damage on the first bank | Bumper stacks damage over two banks | Switchblade splits in two on its first bank | Pinball Engine gains damage on all three banks | Corner Drill can break stone after banking | Lattice Driver splits into three banked shards |
+| Suppression | Needle Driver sends a short arc to one nearby tank | Pulse Repeater trades range for cadence | Cycler fires stronger short-range bolts | Overclock fires fastest at short range | Arc Stapler chains farther and hits harder | Phase Lance pierces the first target |
+| Spread | Scattergun fires three small explosive shells | Trident fires a wider, heavier trio | Shredder covers a lane with five shells | Flak Curtain fills a short corridor with seven | Ripple Volley fans out at staggered speeds | Crosswind sends a sixth shot backward |
+| Area damage | Siege Slug bursts on near misses and breaks wood | Nova Mortar trades speed for a wider blast | Quake Orb hits harder across a broad radius | Sunburst has a wide proximity blast | Breach Charge damages stone cover | Kiln Breaker damages multiple exposed walls |
+| Guidance | Tracker acquires visible tanks close by | Wasp Pair launches two light piercing seekers | Hunter reaches farther and hits harder | Oracle Swarm launches three long-range seekers | Latch Seeker detonates on a close pass | Counterturn locks on after banking |
+| Ricochet | Rail Jack splits into two light shards on a bank | Bumper stacks damage over two banks | Switchblade fires two faster, stronger shards | Pinball Engine gains damage on all three banks | Corner Drill can break stone after banking | Lattice Driver splits into three banked shards |
 
 Tier 7 adds **Ion Loom** (two chain jumps), **Starfall Array** (five staggered explosive shots), **Solar Anvil** (a wall-breaking shockwave), **Prism Wasp** (two piercing seekers), and **Mirror Crown** (five ricochet shards). Admins can try them directly in the Playground.
 
@@ -48,7 +48,7 @@ The ten concepts in tiers 5–6 were selected from twenty. The other ten concept
 | Drill Swarm | Sends several short-range breaching charges |
 | Ghost Marker | Tags an opponent to amplify a follow-up shot |
 
-Easy gives the player extra hull and caps rival squads at two. Medium caps them at three. Insane brings up to four tougher, faster rivals with shorter warnings. Some rivals chase, others set up bank shots, and later squads flank. Across all three difficulties, advancing rivals react sooner, lead moving targets, and can find two-bank shots.
+Easy gives the player extra hull and caps rival squads at two. Medium caps them at three. Insane has tougher, faster rivals with shorter warnings and adds a fourth squad member from level 7. Some rivals chase, others set up bank shots, and later squads flank. Across all three difficulties, advancing rivals react sooner, lead moving targets, and can find two-bank shots.
 
 Trishot opens every run. The other fourteen bosses are shuffled within increasingly difficult groups. Mitosis splits into two smaller tanks on its third shot hit. Move during the opening after the split, then use the gaps between their bursts. Aegis Prime raises a shield at half hull, and Blitz Engine goes into overdrive.
 

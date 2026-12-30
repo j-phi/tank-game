@@ -646,16 +646,21 @@
   }
   const WEAPON_TIERS = [
     [
-      weapon("needle", "Needle Driver", "rapid", .75, .28, 760, "A fast stream of light darts. Keep a lane pinned while you move."),
-      weapon("scatter", "Scattergun", "fan", .75, .78, 620, "Three light shells in a tight fan. Get close to land the whole volley.", { rounds: 3, spread: .18, range: 570 }),
-      weapon("slug", "Siege Slug", "blast", 2, 1.12, 410, "A slow, heavy orb. Near misses can detonate, and steel blocks the blast.", { radius: 7, proximity: 12, blast: 40 }),
+      weapon("needle", "Needle Driver", "rapid", .75, .30, 760, "Rapid darts jump once to a nearby exposed tank for a quarter hull point.",
+        { chain: 48, chainScale: .34, pixel: "ion", accent: "#77e9ee", caption: "Short chain" }),
+      weapon("scatter", "Scattergun", "fan", .75, .82, 620, "Three short-range shells burst on impact. The outside shots lag slightly.",
+        { rounds: 3, spread: .18, ripple: true, blast: 10, range: 530, pixel: "star", accent: "#f5cf83", caption: "Light explosive fan" }),
+      weapon("slug", "Siege Slug", "blast", 2, 1.12, 410, "A slow orb that bursts on a near miss and breaks wood in two direct hits.",
+        { radius: 7, proximity: 12, blast: 40, woodPower: 1.5, pixel: "sun", accent: "#ffac82", caption: "Wood breaker" }),
       weapon("tracker", "Tracker", "guided", 1, .67, 540, "A smart shell bends toward a visible tank at close range.", { lock: 115, turn: 2.7 }),
-      weapon("railjack", "Rail Jack", "bank", 1, .61, 715, "The first bank adds 0.75 damage. Direct hits deal normal damage.", { bankBonus: .75 })
+      weapon("railjack", "Rail Jack", "bank", 1, .61, 715, "The first bank splits the shell into two light shards.",
+        { bankBonus: .5, split: true, shardDamage: .5, pixel: "crown", accent: "#dbe987", caption: "Twin bank shards" })
     ], [
       weapon("pulse", "Pulse Repeater", "rapid", .75, .22, 820, "Higher fire rate, with a shorter reach than the Field Cannon.", { range: 800 }),
       weapon("trident", "Trident", "fan", 1, .85, 650, "Three stronger shots with extra separation. Aim the center round at the priority target.", { rounds: 3, spread: .27, range: 600 }),
       weapon("nova", "Nova Mortar", "blast", 2.5, 1.38, 360, "A bigger blast that can catch nearby tanks. The slow orb gives them time to move.", { radius: 8, proximity: 16, blast: 62 }),
-      weapon("wasp", "Wasp Pair", "guided", .75, .78, 570, "Two light seekers peel away from each other and can bend toward separate targets.", { rounds: 2, spread: .16, lock: 135, turn: 3.1 }),
+      weapon("wasp", "Wasp Pair", "guided", 1, .73, 585, "Two light seekers can each pierce one tank. Their second hit deals half damage.",
+        { rounds: 2, spread: .14, lock: 145, turn: 3.1, pierce: 1, pixel: "wasp", accent: "#b5c2ff", caption: "Light piercing seekers" }),
       weapon("bumper", "Bumper", "bank", 1, .54, 770, "Each of the first two banks adds 0.75 damage. Chase the double bank.", { bankBonus: .75, bankStages: 2 })
     ], [
       weapon("cycler", "Cycler", "rapid", 1, .27, 860, "Fast full-strength bolts. A shorter range rewards fighting from the middle.", { range: 690 }),
@@ -666,7 +671,7 @@
     ], [
       weapon("overclock", "Overclock", "rapid", 1, .18, 920, "The highest sustained fire rate. Its bolts burn out at short range.", { range: 510 }),
       weapon("flak", "Flak Curtain", "fan", .75, 1.02, 710, "Seven pellets fill a wide corridor. The short reach and long reload leave an opening.", { rounds: 7, spread: .49, range: 470 }),
-      weapon("sunburst", "Sunburst", "blast", 3.5, 1.72, 340, "The largest proximity explosion. A long recharge rewards waiting for a cluster.", { radius: 10, proximity: 25, blast: 86 }),
+      weapon("sunburst", "Sunburst", "blast", 3.5, 1.72, 340, "A wide proximity blast with a long recharge. Save it for clusters.", { radius: 10, proximity: 25, blast: 86 }),
       weapon("oracle", "Oracle Swarm", "guided", 1, 1.06, 490, "Three slow, agile seekers hunt separately at long range.", { rounds: 3, spread: .32, lock: 210, turn: 4.7 }),
       weapon("pinball", "Pinball Engine", "bank", 1, .75, 860, "Every bank adds one damage. Three banks unlock its hardest hit.", { bankBonus: 1, bankStages: 3 })
     ], [
@@ -745,7 +750,7 @@
   const DRIVE_STEP = .12;
   const UPGRADES = [
     { key: "speed", label: "Drive speed", description: "Drive faster and change direction sooner.", value: (stats) => stats.driveRank ? `${Math.round((stats.speed / BASE_DRIVE_SPEED - 1) * 100)}% faster` : "Standard speed" },
-    { key: "shield", label: "Shield", description: "Take one more standard hit at full hull.", value: (stats) => `${stats.shield} hull points` }
+    { key: "shield", label: "Shield", description: "Both tanks take the same hit. The upgraded tank still has one more hull point.", value: (stats) => `${stats.shield} hull points` }
   ];
   const WALL_MATERIALS = {
     steel: { fill: "#4e7060", edge: "#90a89a", light: "#adc6b6", dark: "#29483c" },
@@ -1062,7 +1067,9 @@
       const [segment] = railSegments([arena.splitter]);
       rails.push({ ...segment, gate: cover.find((wall) => wall.gate) });
     }
-    const count = boss ? 1 : scenario?.rivalSpawns.length ?? Math.min(difficulty.squad, level);
+    const squadLimit = completedBosses < 2 ? Math.min(3, difficulty.squad) : difficulty.squad;
+    const count = boss ? 1 : scenario?.rivalSpawns.length ?? Math.min(squadLimit, level);
+    const firstInsaneSquad = !boss && difficulty === DIFFICULTIES.insane && completedBosses === 1;
     const spawnOffset = retry?.spawnOffset ?? Math.floor(Math.random() * rivalSpawns.length);
     const pace = level - 1;
     const bossPace = completedBosses / (completedBosses + 4);
@@ -1089,8 +1096,8 @@
       return {
         ...tank(x, y, 0, boss?.color ?? RIVAL, stats),
         boss, tactic, skill, patrol: patrols[slot], waypoint: Math.floor(Math.random() * patrols[slot].length), blockedFor: 0,
-        windup: (boss ? .61 - .16 * bossPace : .38 + .33 * Math.exp(-.21 * pace)) * difficulty.windup,
-        recovery: (boss ? 1.06 - .29 * bossPace : .58 + 1.02 * Math.exp(-.19 * pace)) * difficulty.recovery,
+        windup: (boss ? .61 - .16 * bossPace : .38 + .33 * Math.exp(-.21 * pace)) * difficulty.windup + (firstInsaneSquad ? .12 : 0),
+        recovery: (boss ? 1.06 - .29 * bossPace : .58 + 1.02 * Math.exp(-.19 * pace)) * difficulty.recovery + (firstInsaneSquad ? .20 : 0),
         nextShot: 1.25 + index * .54 + Math.random() * .34,
         warning: null, burst: null
       };
@@ -1109,7 +1116,7 @@
       entry: { arena, spawnOffset, playerSpawn },
       practice: scenario?.practice,
       mines,
-      shells: [], sparks: [], impacts: [], pickup: null, drops: 0, nextDrop: 8, dropAfter: 8
+      shells: [], smoke: [], sparks: [], impacts: [], pickup: null, drops: 0, nextDrop: 8, dropAfter: 8
     };
     floor = buildFloor(cover, railPaths, arena.splitter);
     redraw = true;
@@ -1623,8 +1630,27 @@
         bankCharge: body.railUntil > state.elapsed ? .75 : 0, speed, trail: [], volley });
     }
     body.cooldown = gun.reload * (body.boostedUntil > state.elapsed ? .63 : 1);
-    body.recoil = .12;
+    const heavy = heavyWeapon(gun);
+    body.recoil = heavy ? .23 : .12;
+    body.lastShotAt = state.elapsed;
+    body.lastShotGun = gun;
+    if (preferences.impact && !reducedMotion.matches) {
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      const muzzle = 25 * body.size;
+      for (const side of heavy ? [-1, 0, 1] : [0]) {
+        state.smoke.push({
+          x: body.x + dx * muzzle, y: body.y + dy * muzzle,
+          vx: dx * 18 - dy * side * 22, vy: dy * 18 + dx * side * 22 - 9,
+          age: 0, life: (heavy ? .46 : .23) + Math.abs(side) * .08, size: heavy ? 5 : 3
+        });
+      }
+    }
     sound(gun.role === "standard" ? "shot" : gun.role === "blast" ? "orb" : gun.role);
+  }
+
+  function heavyWeapon(gun) {
+    return Boolean(gun && (gun.tier >= 7 || gun.damage >= 2.5 || gun.rounds >= 5));
   }
 
   function spark(x, y, color, count) {
@@ -1665,8 +1691,9 @@
       Math.round(4 * strength * (shell.pierced?.size ? .5 : 1)) / 4));
   }
 
-  function wallPower(shell) {
-    return shell.gun.bankBreach && !shell.bounces ? 0 : shell.gun.wallPower ?? 0;
+  function wallPower(shell, wall) {
+    if (shell.gun.bankBreach && !shell.bounces) return 0;
+    return (wall.material === "wood" ? shell.gun.woodPower ?? shell.gun.wallPower : shell.gun.wallPower) ?? 0;
   }
 
   function damageWall(wall, shell, power, tileX = shell.x, tileY = shell.y) {
@@ -1741,7 +1768,7 @@
         const distance = Math.hypot(x - shell.x, y - shell.y);
         const outside = { x: x + (shell.x - x) * .01, y: y + (shell.y - y) * .01 };
         if (distance <= blast && openLine(shell, outside)) {
-          damageWall(wall, shell, wallPower(shell) * (1 - .7 * distance / blast), x, y);
+          damageWall(wall, shell, wallPower(shell, wall) * (1 - .7 * distance / blast), x, y);
         }
       }
     }
@@ -1764,7 +1791,8 @@
         if (!arcTarget) break;
         state.impacts.push({ x: from.x, y: from.y, toX: arcTarget.x, toY: arcTarget.y,
           dx: 0, dy: 0, color: shell.gun.accent ?? WEAPON_ROLES.rapid.color, age: 0 });
-        landed = damageTank(shell, arcTarget, Math.max(.25, Math.round(damage * 4 / 2 ** jump) / 4), false) || landed;
+        const fraction = (shell.gun.chainScale ?? .5) ** jump;
+        landed = damageTank(shell, arcTarget, Math.max(.25, Math.round(damage * 4 * fraction) / 4), false) || landed;
         visited.add(arcTarget);
         from = arcTarget;
       }
@@ -1817,8 +1845,8 @@
         const relay = contact.wall.gate?.hp === 0;
         if (!shell.splitSpent && (relay || (shell.gun.split && shell.bounces === 1)) && shell.remaining > 0) {
           const angle = Math.atan2(shell.dy, shell.dx);
-          const gun = relay ? { ...shell.gun, damage: .75, radius: SHELL_RADIUS, proximity: 0, blast: 0, wallPower: 0, chain: 0, pierce: 0 }
-            : { ...shell.gun, damage: .75 };
+          const gun = relay ? { ...shell.gun, damage: .75, radius: SHELL_RADIUS, proximity: 0, blast: 0, wallPower: 0, woodPower: 0, chain: 0, pierce: 0 }
+            : { ...shell.gun, damage: shell.gun.shardDamage ?? .75 };
           const spreads = shardAngles(relay ? { split: 3 } : shell.gun);
           if (shell.gun.pixel) pixelImpact(shell, 26);
           for (const spread of spreads) {
@@ -1828,7 +1856,7 @@
         }
       } else {
         const wall = contact.wall;
-        const power = wallPower(shell);
+        const power = wallPower(shell, wall);
         if (shell.gun.blast) explodeShell(shell, null, wall);
         else spark(shell.x, shell.y, "#bacbbc", 5);
         if (state.phase !== "playing") return false;
@@ -2166,7 +2194,8 @@
       if (angle !== null) {
         rival.angle = angle;
         const gun = activeGun(rival);
-        const heavyWarning = rival.boss && gun.blast ? .16 + gun.blast / 360 : 0;
+        const heavyWarning = rival.boss && gun.blast ? .16 + gun.blast / 360 :
+          rival.boss && gun.lock && state.level <= 12 ? .18 : 0;
         rival.warning = { until: elapsed + rival.windup + heavyWarning };
         if (rival.splitGroup) {
           rival.splitGroup.readyAt = rival.warning.until + gun.reload + state.difficulty.cloneGap;
@@ -2559,12 +2588,21 @@
     painter.fill();
     painter.fillStyle = color;
     const barrelX = 4 - body.recoil * 32;
+    const gun = portrait ? body.stats?.gun : activeGun(body);
     if (boss) {
       drawBossArmor(painter, boss, color, barrelX);
     } else {
-      const gun = portrait ? body.stats?.gun : activeGun(body);
       if (gun) drawBarrel(painter, gun, barrelX, color);
       else painter.fillRect(barrelX, -2.5, 21, 5);
+    }
+    if (!portrait && gun) {
+      const elapsed = state.elapsed;
+      const age = elapsed - (body.lastShotAt ?? -Infinity);
+      const flashGun = age < .14 ? body.lastShotGun : gun;
+      const charge = heavyWeapon(gun) && age >= .14 ? (body.warning
+        ? 1 - (body.warning.until - elapsed) / body.windup
+        : 1 - body.cooldown / (gun.reload * .72)) : 0;
+      drawMuzzleEffect(painter, flashGun, barrelX + (boss ? 25 : 21), age, charge);
     }
     if (!portrait && body.boostedUntil > state.elapsed) {
       painter.strokeStyle = PICKUPS.overdrive.color;
@@ -2576,6 +2614,42 @@
       painter.arc(0, 0, 23, 0, Math.PI * 2);
       painter.stroke();
     }
+    painter.restore();
+  }
+
+  function drawMuzzleEffect(painter, gun, muzzle, age, charge) {
+    const gentle = reducedMotion.matches || !preferences.impact;
+    const heavy = heavyWeapon(gun);
+    const color = gun.accent ?? WEAPON_ROLES[gun.role].color;
+    if (age < .14) {
+      painter.save();
+      painter.globalAlpha *= Math.max(0, 1 - age / .14) * (gentle ? .43 : .9);
+      const size = gentle ? 1 : heavy ? 3 : 2;
+      paintUpgradePixels(painter, "star", muzzle + size * 1.6, 0, size, color);
+      painter.restore();
+    } else if (heavy && charge > 0) {
+      const ready = Math.min(1, charge);
+      const spread = gentle ? 5 : 10 - ready * 5;
+      painter.fillStyle = color + (ready > .8 ? "b0" : "65");
+      for (const sign of [-1, 1]) {
+        painter.fillRect(Math.round(muzzle + 2 + spread), Math.round(sign * spread), 2, 2);
+        painter.fillRect(Math.round(muzzle + spread), Math.round(sign * spread / 2), 2, 2);
+      }
+      if (ready > .76) painter.fillRect(muzzle + 1, -2, 3, 4);
+    }
+  }
+
+  function drawSmokePuff(painter, puff) {
+    const progress = puff.age / puff.life;
+    const size = Math.round(puff.size * (1 + progress));
+    const x = Math.round(puff.x - size / 2);
+    const y = Math.round(puff.y - size / 2);
+    painter.save();
+    painter.globalAlpha *= (1 - progress) * .52;
+    painter.fillStyle = "#96a7a2";
+    painter.fillRect(x, y, size, size);
+    painter.fillStyle = "#c1d1c4";
+    painter.fillRect(x + 1, y - 1, Math.max(1, size - 2), 2);
     painter.restore();
   }
 
@@ -2895,7 +2969,8 @@
     const gun = selected && { ...selected, pixel: selected.pixel ?? selected.role };
     const color = gun ? gun.accent ?? WEAPON_ROLES[gun.role].color : PLAYER;
     const frozen = reducedMotion.matches;
-    const cycle = frozen ? .53 : (seconds / 1.65) % 1;
+    const heavy = heavyWeapon(gun);
+    const cycle = frozen ? .53 : (seconds / (heavy ? 2.2 : 1.65)) % 1;
     art.setTransform(preview.width / 240, 0, 0, preview.height / 120, 0, 0);
     art.fillStyle = "#0a1a1c";
     art.fillRect(0, 0, 240, 120);
@@ -2905,7 +2980,10 @@
     art.lineWidth = 1.25;
     art.stroke(new Path2D("M8 22V8H26M214 8H232V22M232 98V112H214M26 112H8V98"));
     const drive = system?.key === "speed";
-    const shield = system?.key === "shield";
+    if (system?.key === "shield") {
+      drawShieldTest(art, current, next, seconds, frozen);
+      return;
+    }
     if (drive) {
       const start = 40;
       const finish = 205;
@@ -2930,15 +3008,21 @@
     }
     const tankX = gun ? 37 : 120;
     const angle = gun?.role === "bank" ? -.57 : 0;
-    drawTank({ x: tankX, y: 67, angle, color, recoil: 0, stats: { gun } }, art, true);
-    if (shield) {
-      art.strokeStyle = color;
-      art.lineWidth = 1.4;
-      art.beginPath();
-      art.arc(120, 67, 25 + (frozen ? 0 : 2 * Math.sin(seconds * 8)), 0, Math.PI * 2);
-      art.stroke();
-    }
+    const windup = heavy ? .24 : .09;
+    const shotAge = cycle < windup || frozen ? Infinity : (cycle - windup) * (heavy ? 2.2 : 1.65);
+    const recoil = frozen ? 0 : Math.max(0, (heavy ? .23 : .12) - shotAge);
+    drawTank({ x: tankX, y: 67, angle, color, recoil, stats: { gun } }, art, true);
     if (!gun) return;
+    art.save();
+    art.translate(tankX, 67);
+    art.rotate(angle);
+    drawMuzzleEffect(art, gun, 25 - recoil * 32, shotAge, cycle < windup ? cycle / windup : 0);
+    if (!frozen && preferences.impact && shotAge < .48) {
+      for (const side of heavy ? [-1, 0, 1] : [0]) {
+        drawSmokePuff(art, { x: 26 + shotAge * 24, y: side * (3 + 25 * shotAge) - shotAge * 10, age: shotAge, life: .48, size: heavy ? 5 : 3 });
+      }
+    }
+    art.restore();
     art.strokeStyle = color + "b0";
     art.lineWidth = 1.25;
     if (gun.role === "bank") {
@@ -2947,6 +3031,7 @@
     } else {
       art.strokeRect(189, 55, 23, 23);
       art.stroke(new Path2D("M193 67H208M200.5 59V75"));
+      if (gun.pierce) art.strokeRect(151, 50, 13, 34);
     }
     function point(progress, shot, shard = 0) {
       if (gun.role === "bank") {
@@ -2958,7 +3043,9 @@
     }
     const waves = gun.role === "rapid" ? (gun.reload < .23 ? 4 : 3) : 1;
     for (let wave = 0; wave < waves; wave++) {
-      const progress = (cycle + wave / waves) % 1;
+      const shot = (cycle + wave / waves) % 1;
+      if (shot < windup) continue;
+      const progress = (shot - windup) / (1 - windup);
       for (const [index, shot] of shotAngles(gun, 0).entries()) {
         const shards = shardAngles(gun).map((angle) => angle / .14);
         for (const shard of gun.split && progress >= .4 ? shards : [0]) {
@@ -2967,11 +3054,14 @@
           const traveled = Math.min(1, progress * rate);
           const [x, y] = point(traveled, shot, shard);
           const previous = point(Math.max(0, traveled - .035), shot, shard);
+          if (gun.pierce && traveled >= .72 && traveled <= .88) {
+            drawPixelBurst(art, 158, y, 11, (traveled - .72) / .16, color, gun.pixel);
+          }
           if (gun.pixel && traveled === 1) {
             const burst = (progress - 1 / rate) / (1 - 1 / rate);
             drawPixelBurst(art, x, y, gun.blast ? gun.blast * .52 : 22, burst, color, gun.pixel);
-            if (gun.chainCount) {
-              for (const [index, offset] of [18, -24].entries()) {
+            if (gun.chain) {
+              for (const [index, offset] of [18, -24].slice(0, gun.chainCount ?? 1).entries()) {
                 line(art, x, y, x + (index ? -13 : 20), y + offset, color + "90", 2);
                 paintUpgradePixels(art, "ion", x + (index ? -13 : 20), y + offset, 1, color);
               }
@@ -2990,6 +3080,57 @@
               owner: { color }, gun, trail }, art, frozen ? 0 : seconds);
           }
         }
+      }
+    }
+  }
+
+  function drawShieldTest(art, current, next, seconds, frozen) {
+    const time = frozen ? 1.18 : seconds % 2.6;
+    const hit = time >= .9;
+    const impact = Math.max(0, (time - .9) / .5);
+    line(art, 16, 60, 224, 60, "#426168");
+    art.font = "bold 9px ui-monospace, monospace";
+    for (const [row, stats] of [current, next].entries()) {
+      const top = 7 + row * 60;
+      const y = top + 26;
+      const color = row ? "#97e6ff" : "#9aaba8";
+      const remaining = stats.shield - Number(hit);
+      const kick = hit && !frozen ? Math.max(0, 1 - impact * 4) * 5 : 0;
+      art.fillStyle = color;
+      art.fillText(row ? "UPGRADED" : "CURRENT", 17, top + 4);
+      art.fillText(`${remaining} / ${stats.shield} HULL`, 139, top + 4);
+      art.save();
+      art.translate(51 - kick, y);
+      art.scale(.77, .77);
+      drawTank({ x: 0, y: 0, angle: 0, color, recoil: 0 }, art, true);
+      art.restore();
+      if (row) {
+        // A stepped armor plate catches the hit before the installed hull bar drops one segment.
+        art.fillStyle = "#355865";
+        art.fillRect(68 - kick, y - 14, 4, 28);
+        art.fillRect(72 - kick, y - 9, 4, 18);
+        art.fillStyle = "#97e6ff";
+        art.fillRect(70 - kick, y - 12, 2, 24);
+        art.fillRect(74 - kick, y - 6, 2, 12);
+      }
+      const unit = Math.min(16, 89 / next.shield);
+      for (let i = 0; i < stats.shield; i++) {
+        const filled = i < remaining;
+        const bonus = row && i === remaining - 1;
+        art.fillStyle = filled ? bonus ? "#cff7ff" : color : "#344a4f";
+        art.fillRect(139 + i * unit, top + 10, unit - 2, 6);
+        if (bonus && filled) {
+          art.fillStyle = "#97e6ff";
+          art.fillRect(139 + i * unit, top + 18, unit - 2, 2);
+        }
+      }
+      if (!hit) {
+        const x = 219 - 143 * time / .9;
+        art.fillStyle = "#8b5543";
+        art.fillRect(x + 8, y - 1, 16, 2);
+        paintUpgradePixels(art, "rapid", x, y, 1, "#ffac7d");
+      } else if (impact < 1) {
+        drawPixelBurst(art, row ? 78 : 73, y, row ? 23 : 15, impact, row ? "#97e6ff" : "#ffb180", "star");
       }
     }
   }
@@ -3234,6 +3375,14 @@
       drawThreatBadge(rival);
     }
     for (const shell of state.shells) drawShell(shell);
+    for (const puff of state.smoke) {
+      puff.age += dt;
+      if (puff.age >= puff.life) continue;
+      puff.x += puff.vx * dt;
+      puff.y += puff.vy * dt;
+      drawSmokePuff(ctx, puff);
+    }
+    state.smoke = state.smoke.filter((puff) => puff.age < puff.life);
     for (const particle of state.sparks) {
       particle.x += particle.vx * dt;
       particle.y += particle.vy * dt;
@@ -3792,7 +3941,7 @@
       }
       updateHud();
     }
-    const effectsMoving = !isPaused() && (state.sparks.length > 0 || state.impacts.length > 0);
+    const effectsMoving = !isPaused() && (state.smoke.length > 0 || state.sparks.length > 0 || state.impacts.length > 0);
     if (playing || effectsMoving || redraw) {
       render(isPaused() ? 0 : dt);
       redraw = false;
