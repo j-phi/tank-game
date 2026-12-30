@@ -1,0 +1,498 @@
+<style>
+  .admin-nav { display: flex; align-items: center; gap: .45rem; }
+  .playground-toolbar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: .45rem; padding: .55rem; border: 1px solid #526f59; border-radius: .45rem;
+    background: #192d24; margin-bottom: .5rem; font-size: .84rem;
+  }
+  .playground-toolbar strong { color: var(--lime); }
+  .playground-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+  #playground-dialog { width: min(100% - 1.1rem, 66rem); max-height: calc(100dvh - 1rem); padding: .8rem; }
+  .playground-heading { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+  .playground-heading small { color: var(--lime); font: 700 .64rem/1.3 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+  .playground-layout { display: grid; grid-template-columns: minmax(12rem, .72fr) minmax(0, 1.8fr); gap: .75rem; margin-block: .55rem; }
+  .playground-layout fieldset { min-width: 0; border: 1px solid #526f59; border-radius: .45rem; padding: .55rem; margin: 0; }
+  .playground-layout legend { color: var(--lime); font: 700 .83rem/1.3 var(--mono); padding: 0 .25rem; }
+  .playground-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+  .playground-fields label, .playground-editor-tools label { display: grid; gap: .18rem; font-size: .73rem; color: var(--muted); }
+  .playground-fields .playground-wide { grid-column: 1 / -1; }
+  .playground-layout select, .playground-layout input {
+    min-height: 39px; width: 100%; color: var(--text); background: #10261c; border: 1px solid #526f59; border-radius: .3rem; padding: .3rem .4rem;
+  }
+  .playground-editor-tools { display: flex; align-items: end; flex-wrap: wrap; gap: .35rem; margin-bottom: .4rem; }
+  .playground-editor-tools .quiet { min-height: 39px; }
+  .playground-editor-tools label { flex: 1 1 9rem; }
+  #playground-map {
+    display: block; width: 100%; height: auto; border-radius: .3rem; border: 1px solid #6a8772;
+    touch-action: none; cursor: crosshair;
+  }
+  .playground-help { color: var(--muted); font-size: .72rem; margin-top: .35rem; }
+  .playground-footer {
+    position: sticky; bottom: -.8rem; margin: 0 -.8rem -.8rem; padding: .55rem .8rem;
+    background: #172b22; border-top: 1px solid #526f59; display: flex; align-items: center; gap: .65rem; justify-content: space-between;
+  }
+  .playground-footer p { min-width: 0; color: #d0e0ce; font-size: .75rem; }
+  .playground-footer button { flex: 0 0 auto; }
+  @media (max-width: 43rem) {
+    .playground-layout { grid-template-columns: 1fr; }
+    .playground-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .playground-fields .playground-wide { grid-column: auto; }
+  }
+  @media (max-width: 29rem) {
+    .playground-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .admin-nav { gap: .25rem; }
+    .admin-nav .quiet { padding-inline: .6rem; }
+    .playground-toolbar .quiet { padding-inline: .55rem; }
+  }
+</style>
+<dialog id="playground-dialog" aria-labelledby="playground-title">
+  <div class="playground-heading">
+    <div><small>Admin</small><h2 id="playground-title">Playground</h2></div>
+    <button class="quiet" id="playground-close" type="button">Close</button>
+  </div>
+  <div class="playground-layout">
+    <fieldset>
+      <legend>Match setup</legend>
+      <div class="playground-fields">
+        <label class="playground-wide">Encounter <select id="playground-encounter"></select></label>
+        <label>Level scaling <input id="playground-level" type="number" min="1" max="99" value="12"></label>
+        <label>Difficulty <select id="playground-difficulty"></select></label>
+        <label>Squad size <select id="playground-count"></select></label>
+        <label>Drive upgrade <select id="playground-drive"></select></label>
+        <label>Shield upgrade <select id="playground-shield"></select></label>
+        <label class="playground-wide">Player weapon <select id="playground-weapon"></select></label>
+        <label class="playground-wide">Rival weapon <select id="playground-rival-weapon"></select></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Arena editor</legend>
+      <div class="playground-editor-tools">
+        <label>Tool <select id="playground-tool">
+          <optgroup label="Cover">
+            <option value="steel">Steel wall</option>
+            <option value="wood">Wood wall</option>
+            <option value="stone">Stone wall</option>
+            <option value="volatile">Volatile wall</option>
+          </optgroup>
+          <optgroup label="Arena">
+            <option value="rail">Bounce rail</option>
+            <option value="mine">Mine</option>
+            <option value="player">Player spawn</option>
+            <option value="rival">Rival spawn</option>
+            <option value="erase">Eraser</option>
+          </optgroup>
+        </select></label>
+        <button id="playground-roll" class="quiet" type="button">Roll arena</button>
+        <button id="playground-blank" class="quiet" type="button">Blank arena</button>
+        <button id="playground-undo" class="quiet" type="button" disabled>Undo</button>
+      </div>
+      <canvas id="playground-map" width="800" height="460" tabindex="0" aria-label="Arena drawing surface" aria-describedby="playground-help"></canvas>
+      <p id="playground-help" class="playground-help">Drag to draw walls or rails. Tap to place markers. With the keyboard, move with the arrows and press Space to begin and finish drawing.</p>
+    </fieldset>
+  </div>
+  <div class="playground-footer">
+    <p id="playground-status" role="status"></p>
+    <button type="button" class="primary" id="playground-launch">Play test</button>
+  </div>
+</dialog>
+<script>
+  (() => {
+    if (typeof playgroundAuthorized !== "function" || !playgroundAuthorized()) return;
+    const field = (name) => byId(`playground-${name}`);
+    const dialog = field("dialog");
+    const editor = field("map");
+    const painter = editor.getContext("2d");
+    const editorPadding = 22;
+    const history = [];
+    let draft;
+    let draftFloor;
+    let campaign;
+    let scenario;
+    let gesture;
+    let cursor = [WIDTH / 2, HEIGHT / 2];
+    let keyboardCursor = false;
+
+    const nav = document.createElement("div");
+    nav.className = "admin-nav";
+    const openButton = document.createElement("button");
+    openButton.type = "button";
+    openButton.className = "quiet";
+    openButton.id = "open-playground";
+    openButton.textContent = "Playground";
+    byId("settings-button").before(nav);
+    nav.append(openButton, byId("settings-button"));
+
+    const toolbar = document.createElement("div");
+    toolbar.className = "playground-toolbar";
+    toolbar.id = "playground-toolbar";
+    toolbar.hidden = true;
+    toolbar.innerHTML = `<strong>Playground test</strong><div class="playground-actions">
+      <button class="quiet" id="playground-edit" type="button">Edit setup</button>
+      <button class="quiet" id="playground-reroll" type="button">New random arena</button>
+      <button class="quiet" id="playground-return" type="button">Return to game</button></div>`;
+    byId("duel").prepend(toolbar);
+
+    const bossOptions = BOSS_MODELS.map((boss) => [boss.sprite, boss.name]);
+    function setOptions(select, options) {
+      for (const [value, text] of options) select.append(new Option(text, value));
+    }
+    setOptions(field("encounter"), [["patrol", "Rival squad"], ["random", "Random boss"], ...bossOptions]);
+    setOptions(field("difficulty"), [["easy", "Easy"], ["medium", "Medium"], ["insane", "Insane"]]);
+    setOptions(field("count"), Array.from({ length: 4 }, (_, index) => [index + 1, index + 1]));
+    setOptions(field("drive"), Array.from({ length: 5 }, (_, index) => [index, index ? `+${Math.round(((1 + DRIVE_STEP) ** index - 1) * 100)}%` : "Stock"]));
+    setOptions(field("shield"), Array.from({ length: 9 }, (_, index) => [index, index ? `+${index} hull` : "Stock"]));
+    const weaponOptions = [...WEAPONS.values()].map((gun) => [gun.id, gun.tier ? `T${gun.tier} · ${gun.name}` : gun.name]);
+    setOptions(field("weapon"), weaponOptions);
+    setOptions(field("rival-weapon"), [["default", "Campaign loadout"], ...weaponOptions]);
+    field("count").value = "2";
+    field("encounter").addEventListener("change", () => {
+      field("count").disabled = field("encounter").value !== "patrol";
+      paintEditor();
+    });
+
+    function levelValue() {
+      return Math.max(1, Math.min(99, Number(field("level").value) || 1));
+    }
+
+    function status(message) {
+      field("status").textContent = message;
+    }
+
+    function makeDraft(randomized, level = levelValue()) {
+      const arena = randomized ? generateArena(Math.max(4, level)) : { cover: [], rails: [], mines: [] };
+      return {
+        ...arena,
+        cover: randomized ? [...cornerBlocks.map((block, index) => ({
+          ...block, material: ["steel", "wood", "stone"][(index + level - 1) % 3]
+        })), ...arena.cover] : [],
+        playerSpawn: [125, 230],
+        rivalSpawn: [675, 230]
+      };
+    }
+
+    function replaceDraft(next, message, remember = true) {
+      if (remember && draft) {
+        history.push(draft);
+        if (history.length > 35) history.shift();
+      }
+      draft = next;
+      gesture = null;
+      const cover = draft.cover.map((wall) => {
+        const life = WALL_MATERIALS[wall.material].life;
+        return { ...wall, hp: life, maxHp: life };
+      });
+      draftFloor = buildFloor(cover, draft.rails, draft.splitter);
+      field("undo").disabled = !history.length;
+      status(message);
+      paintEditor();
+    }
+
+    function marker([x, y], name, color) {
+      painter.strokeStyle = color;
+      painter.lineWidth = 2;
+      painter.beginPath();
+      painter.arc(x, y, 17, 0, Math.PI * 2);
+      painter.stroke();
+      painter.fillStyle = "#11271d";
+      painter.fillRect(x - 7, y - 7, 14, 14);
+      painter.font = "800 11px system-ui";
+      painter.fillStyle = color;
+      painter.textAlign = "center";
+      painter.fillText(name, x, y + 4);
+    }
+
+    function paintEditor() {
+      if (!draft) return;
+      painter.drawImage(draftFloor, 0, 0);
+      for (const [x, y] of draft.mines) {
+        painter.save();
+        painter.translate(x, y);
+        painter.rotate(Math.PI / 4);
+        painter.fillStyle = "#fba871";
+        painter.fillRect(-6, -6, 12, 12);
+        painter.restore();
+      }
+      marker(draft.playerSpawn, "P", PLAYER);
+      marker(draft.rivalSpawn, "R", RIVAL);
+      if (gesture) {
+        const [x, y] = gesture.origin;
+        painter.save();
+        painter.strokeStyle = "#eeff9d";
+        painter.lineWidth = 2;
+        painter.setLineDash([7, 5]);
+        if (gesture.tool === "rail") {
+          painter.beginPath();
+          painter.moveTo(x, y);
+          painter.lineTo(...cursor);
+          painter.stroke();
+        } else {
+          painter.strokeRect(x, y, cursor[0] - x, cursor[1] - y);
+        }
+        painter.restore();
+      }
+      if (keyboardCursor) {
+        const [x, y] = cursor;
+        line(painter, x - 9, y, x + 9, y, "#eeff9d", 2);
+        line(painter, x, y - 9, x, y + 9, "#eeff9d", 2);
+      }
+    }
+
+    function arenaPoint(x, y) {
+      return [
+        Math.round(Math.max(editorPadding, Math.min(WIDTH - editorPadding, x))),
+        Math.round(Math.max(editorPadding, Math.min(HEIGHT - editorPadding, y)))
+      ];
+    }
+
+    function pointerPoint(event) {
+      const bounds = editor.getBoundingClientRect();
+      return arenaPoint((event.clientX - bounds.left) * WIDTH / bounds.width, (event.clientY - bounds.top) * HEIGHT / bounds.height);
+    }
+
+    function eraseAt(next, [x, y]) {
+      const coverIndex = next.cover.findLastIndex((wall) => overlapsWall(x, y, wall, 3));
+      if (coverIndex >= 0) {
+        if (next.cover[coverIndex].gate) delete next.splitter;
+        next.cover.splice(coverIndex, 1);
+        return true;
+      }
+      const railIndex = next.rails.findLastIndex((path) => railSegments([path]).some((wall) => overlapsWall(x, y, wall, 6)));
+      if (railIndex >= 0) {
+        next.rails.splice(railIndex, 1);
+        return true;
+      }
+      if (next.splitter && railSegments([next.splitter]).some((wall) => overlapsWall(x, y, wall, 6))) {
+        delete next.splitter;
+        const gate = next.cover.find((wall) => wall.gate);
+        if (gate) delete gate.gate;
+        return true;
+      }
+      const mineIndex = next.mines.findIndex(([mineX, mineY]) => Math.hypot(x - mineX, y - mineY) < 15);
+      if (mineIndex < 0) return false;
+      next.mines.splice(mineIndex, 1);
+      return true;
+    }
+
+    function place(tool, from, to) {
+      const next = structuredClone(draft);
+      const [x, y] = to;
+      if (tool === "player" || tool === "rival") {
+        next[tool === "player" ? "playerSpawn" : "rivalSpawn"] = to;
+      } else if (tool === "mine") {
+        if (next.mines.length >= 24) return status("The arena already has 24 mines.");
+        next.mines.push(to);
+      } else if (tool === "erase") {
+        if (!eraseAt(next, to)) return status("No wall, rail, or mine at that point.");
+      } else if (tool === "rail") {
+        if (next.rails.length >= 45) return status("The arena already has 45 rails.");
+        if (Math.hypot(x - from[0], y - from[1]) < 15) return status("Draw a longer rail.");
+        next.rails.push([from, to]);
+      } else {
+        if (next.cover.length >= 60) return status("The arena already has 60 walls.");
+        const w = Math.abs(x - from[0]);
+        const h = Math.abs(y - from[1]);
+        if (w < 12 || h < 12) return status("Drag to draw a wall at least 12 by 12.");
+        next.cover.push({ x: Math.min(x, from[0]), y: Math.min(y, from[1]), w, h, material: tool });
+      }
+      replaceDraft(next, "Arena updated.");
+    }
+
+    const drags = (tool) => tool === "rail" || Object.hasOwn(WALL_MATERIALS, tool);
+    editor.addEventListener("pointerdown", (event) => {
+      if (!playgroundAuthorized() || !dialog.open || event.button !== 0 || gesture?.pointerId !== undefined) return;
+      event.preventDefault();
+      editor.focus({ preventScroll: true });
+      keyboardCursor = false;
+      cursor = pointerPoint(event);
+      const tool = field("tool").value;
+      if (!drags(tool)) return place(tool, cursor, cursor);
+      gesture = { origin: cursor, tool, pointerId: event.pointerId };
+      editor.setPointerCapture(event.pointerId);
+      paintEditor();
+    });
+    editor.addEventListener("pointermove", (event) => {
+      if (gesture?.pointerId !== event.pointerId) return;
+      cursor = pointerPoint(event);
+      paintEditor();
+    });
+    editor.addEventListener("pointerup", (event) => {
+      if (gesture?.pointerId !== event.pointerId) return;
+      const { origin, tool } = gesture;
+      gesture = null;
+      place(tool, origin, pointerPoint(event));
+      paintEditor();
+    });
+    editor.addEventListener("lostpointercapture", (event) => {
+      if (gesture?.pointerId !== event.pointerId) return;
+      gesture = null;
+      paintEditor();
+    });
+    editor.addEventListener("keydown", (event) => {
+      if (!playgroundAuthorized() || !dialog.open) return;
+      const step = event.shiftKey ? 32 : 8;
+      const offsets = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      const move = offsets[event.key];
+      if (move) {
+        event.preventDefault();
+        keyboardCursor = true;
+        cursor = arenaPoint(cursor[0] + move[0], cursor[1] + move[1]);
+      } else if (event.code === "Space") {
+        event.preventDefault();
+        if (event.repeat) return;
+        keyboardCursor = true;
+        const tool = field("tool").value;
+        if (!drags(tool)) place(tool, cursor, cursor);
+        else if (gesture) {
+          const { origin } = gesture;
+          gesture = null;
+          place(tool, origin, cursor);
+        } else gesture = { origin: cursor, tool };
+      } else return;
+      paintEditor();
+    });
+    field("tool").addEventListener("change", () => {
+      gesture = null;
+      paintEditor();
+    });
+
+    function scenarioFor(arena, settings, selectedBoss) {
+      const { cover, rails, splitter, playerSpawn, rivalSpawn } = arena;
+      const walls = [...cover, ...railSegments(splitter ? [...rails, splitter] : rails), ...borders];
+      const fits = (point, radius) => walls.every((wall) => !overlapsWall(...point, wall, radius));
+      if (!fits(playerSpawn, RADIUS)) throw new Error("Player spawn is blocked. Move the P marker clear of cover.");
+      const radius = RADIUS * (selectedBoss?.size ?? 1);
+      const separate = (point, other, gap) => Math.hypot(point[0] - other[0], point[1] - other[1]) > gap + 3;
+      if (!fits(rivalSpawn, radius) || !separate(rivalSpawn, playerSpawn, radius + RADIUS)) {
+        throw new Error("Rival spawn is blocked. Move the R marker away from cover and the player.");
+      }
+      const opponents = [rivalSpawn];
+      if (!selectedBoss) {
+        const candidates = [...rivalSpawns];
+        for (let x = 720; x >= 80; x -= 50) {
+          for (let y = 80; y <= 380; y += 50) candidates.push([x, y]);
+        }
+        for (const point of candidates) {
+          if (opponents.length >= settings.count) break;
+          if (fits(point, radius) && separate(point, playerSpawn, radius + RADIUS) &&
+            opponents.every((other) => separate(point, other, radius * 2))) opponents.push(point);
+        }
+        if (opponents.length < settings.count) throw new Error("The squad has no room to spawn. Clear space or choose a smaller squad.");
+      }
+      return {
+        arena, boss: selectedBoss, difficulty: settings.difficulty, playerSpawn, rivalSpawns: opponents,
+        upgrades: settings.upgrades, rivalGun: settings.rivalGun, practice: { replay }
+      };
+    }
+
+    function setup() {
+      const level = levelValue();
+      field("level").value = level;
+      return {
+        level, encounter: field("encounter").value, count: Number(field("count").value), difficulty: field("difficulty").value,
+        upgrades: { speed: Number(field("drive").value), shield: Number(field("shield").value), gun: field("weapon").value },
+        rivalGun: WEAPONS.get(field("rival-weapon").value)
+      };
+    }
+
+    function bossSelection(settings) {
+      if (settings.encounter === "patrol") return null;
+      const model = settings.encounter === "random" ? choose(BOSS_MODELS) : BOSS_MODELS.find((boss) => boss.sprite === settings.encounter);
+      return { ...model, tier: Math.max(model.sprite === "triple" ? 1 : 2, Math.floor(settings.level / 3)), series: 1 };
+    }
+
+    function play(test) {
+      if (!playgroundAuthorized()) return;
+      if (!campaign) campaign = { state, floor, pause: [...pauseReasons] };
+      scenario = test;
+      if (dialog.open) dialog.close();
+      clearInput();
+      enableAudio();
+      newRound("playing", test.level, test.options);
+      toolbar.hidden = false;
+      byId("duel").scrollIntoView();
+      canvas.focus({ preventScroll: true });
+    }
+
+    function replay() {
+      if (scenario) play(scenario);
+    }
+
+    function open() {
+      if (!playgroundAuthorized() || dialog.open) return;
+      if (!draft) {
+        field("difficulty").value = preferences.difficulty;
+        replaceDraft(makeDraft(true), "Arena ready to play or edit.", false);
+      }
+      clearInput();
+      timeDebt = 0;
+      dialog.showModal();
+      byId("playground-launch").focus();
+      renderRoundCard();
+      updateHud();
+      paintEditor();
+    }
+
+    field("launch").addEventListener("click", () => {
+      if (!playgroundAuthorized()) return;
+      const settings = setup();
+      const selectedBoss = bossSelection(settings);
+      try {
+        const options = scenarioFor(structuredClone(draft), settings, selectedBoss);
+        play({ level: settings.level, options, settings });
+      } catch (error) {
+        status(error.message);
+      }
+    });
+    field("reroll").addEventListener("click", () => {
+      if (!scenario || !playgroundAuthorized()) return;
+      const settings = scenario.settings;
+      try {
+        const next = makeDraft(true, settings.level);
+        const options = scenarioFor(structuredClone(next), settings, scenario.options.boss);
+        replaceDraft(next, "Testing a new random arena.");
+        play({ ...scenario, options });
+      } catch (error) {
+        open();
+        status(error.message);
+      }
+    });
+    field("return").addEventListener("click", () => {
+      if (!campaign) return;
+      clearInput();
+      state = campaign.state;
+      floor = campaign.floor;
+      pauseReasons.clear();
+      for (const reason of campaign.pause) pauseReasons.add(reason);
+      timeDebt = 0;
+      scenario = null;
+      campaign = null;
+      toolbar.hidden = true;
+      renderRoundCard();
+      updateHud(true);
+      redraw = true;
+      if (canPlay()) canvas.focus({ preventScroll: true });
+      else if (state.phase === "ready") byId("start").focus({ preventScroll: true });
+      else if (state.phase === "workshop") byId("workshop-title").focus({ preventScroll: true });
+      else byId("play").focus({ preventScroll: true });
+    });
+    field("roll").addEventListener("click", () => {
+      if (playgroundAuthorized()) replaceDraft(makeDraft(true), "New random arena. Play it as-is or draw on it.");
+    });
+    field("blank").addEventListener("click", () => {
+      if (playgroundAuthorized()) replaceDraft(makeDraft(false), "Blank arena ready to draw.");
+    });
+    field("undo").addEventListener("click", () => {
+      if (playgroundAuthorized() && history.length) replaceDraft(history.pop(), "Last edit undone.", false);
+    });
+    dialog.addEventListener("close", () => {
+      gesture = null;
+      timeDebt = 0;
+      renderRoundCard();
+      updateHud();
+      if (canPlay()) canvas.focus({ preventScroll: true });
+    });
+    field("close").addEventListener("click", () => dialog.close());
+    field("edit").addEventListener("click", open);
+    openButton.addEventListener("click", open);
+  })();
+</script>

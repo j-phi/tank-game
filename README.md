@@ -8,9 +8,16 @@ For offline play, open [index.html](index.html). Open [requirements/index.html](
 
 - **Keyboard** — WASD or arrow keys to drive and aim, Space to fire, R to restart.
 - **Touch** — Drag the joystick to steer and tap or hold Fire.
+- **Fullscreen** — Use the expand icon beside Settings to enter or exit. Browsers without native fullscreen use an expanded in-page view.
 - **Controller** — Use the left stick or D-pad to steer and pick workshop upgrades. Fire with A on Xbox, Cross on PlayStation, or the right trigger. Start or Options pauses, resumes, and continues between levels.
 - **Between levels** — Press Enter or use the on-screen button to continue. Space stays reserved for shooting. Esc from a regular level-clear screen restarts at level one.
 - **Settings** — Choose Easy, Medium, or Insane. Difficulty and base life changes apply at the next level or new game. The gear also opens the visual controls guide and lets you toggle CRT scanlines, corners, phosphor, glow, impact, sound, and aiming guides.
+
+## Admin playground
+
+From a local checkout, run `node admin-server.mjs`. Open the loopback address printed in the terminal and sign in with the displayed username and password. The launcher generates new credentials each time it starts.
+
+Open **Playground** to equip either side, set upgrade ranks, and choose a rival squad or boss at any difficulty. Roll an arena or draw walls, rails, mines, and spawn points. **Play test** runs the arena, **R** replays the same setup, and **Return to game** restores your campaign. The public game and the offline HTML file open without playground controls.
 
 ## Workshop ammunition
 
@@ -41,7 +48,7 @@ The ten concepts in tiers 5–6 were selected from twenty. The other ten concept
 
 Easy gives the player extra hull and caps rival squads at two. Medium caps them at three. Insane brings up to four tougher, faster rivals with shorter warnings. Bosses and some rivals gain weapons as the run progresses.
 
-Trishot opens every run. The other fourteen bosses are shuffled within increasingly difficult groups. Mitosis splits into two smaller rapid-fire tanks on its third shot hit, Aegis Prime raises a shield at half hull, and Blitz Engine goes into overdrive.
+Trishot opens every run. The other fourteen bosses are shuffled within increasingly difficult groups. Mitosis splits into two smaller tanks on its third shot hit. Move during the opening after the split, then use the gaps between their bursts. Aegis Prime raises a shield at half hull, and Blitz Engine goes into overdrive.
 
 From level 4, arenas mix mirrored and rotated cover patterns with angled and curved rails. Steel holds up under fire, wood splinters under sustained fire, and stone takes specialized ammunition such as Breach Charge, a banked Corner Drill, or Kiln Breaker. Later arenas add wooden panels that expose a splitter rail when broken, and marked volatile walls that detonate on their third projectile hit.
 
