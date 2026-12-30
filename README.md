@@ -21,7 +21,7 @@ Open **Playground** to equip either side, set upgrade ranks, and choose a rival 
 
 ## Workshop ammunition
 
-Each tier offers one gun for each combat advantage. The first six bosses unlock tiers 1–6. Later bosses keep offering tier 6 guns and tank upgrades. The workshop compares each gun’s damage, reload, shot speed, and reach against the equipped weapon. Each drive upgrade makes the tank 12% faster than its current speed.
+Each tier offers one gun for each combat advantage. The first seven bosses unlock tiers 1–7. Later bosses keep offering tier 7 guns and tank upgrades. Select an icon card to preview the firing pattern and compare the gun with your equipped weapon. Each drive upgrade makes the tank 12% faster than its current speed.
 
 | Advantage | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Tier 5 | Tier 6 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -30,6 +30,8 @@ Each tier offers one gun for each combat advantage. The first six bosses unlock 
 | Area damage | Siege Slug deals heavy proximity damage | Nova Mortar trades speed for a wider blast | Quake Orb hits harder across a broad radius | Sunburst has the widest blast | Breach Charge damages cover on contact | Kiln Breaker damages multiple exposed walls |
 | Guidance | Tracker acquires visible tanks close by | Wasp Pair launches two light seekers | Hunter reaches farther and hits harder | Oracle Swarm launches three long-range seekers | Latch Seeker detonates on a close pass | Counterturn locks on after banking |
 | Ricochet | Rail Jack adds damage on the first bank | Bumper stacks damage over two banks | Switchblade splits in two on its first bank | Pinball Engine gains damage on all three banks | Corner Drill can break stone after banking | Lattice Driver splits into three banked shards |
+
+Tier 7 adds **Ion Loom** (two chain jumps), **Starfall Array** (five staggered explosive shots), **Solar Anvil** (a wall-breaking shockwave), **Prism Wasp** (two piercing seekers), and **Mirror Crown** (five ricochet shards). Admins can try them directly in the Playground.
 
 The ten concepts in tiers 5–6 were selected from twenty. The other ten concepts are:
 

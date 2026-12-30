@@ -170,13 +170,13 @@
   .upgrade-grid legend svg { width: 1rem; height: 1rem; margin-right: .3rem; vertical-align: -.19rem; color: var(--lime); }
   .upgrade-option {
     display: flex; align-items: center; gap: .42rem; min-height: 44px; padding: .3rem .47rem;
-    border: 1px solid #436252; border-radius: 6px; background: #1a3227; cursor: pointer;
+    border: 1px solid #436252; border-radius: 6px; background: #1a3227; text-align: left;
   }
   .upgrade-option:hover { background: #223d2d; }
-  .upgrade-option:has(:checked) { border-color: var(--lime); background: #2b4529; box-shadow: inset 0 0 0 1px #bcfa6240; }
-  .upgrade-option:has(:focus-visible) { outline: 2px solid var(--orange); outline-offset: 2px; }
-  .upgrade-option:has(:disabled) { opacity: .58; cursor: default; }
-  .upgrade-option input { flex: 0 0 auto; width: 1rem; height: 1rem; margin: .13rem 0 0; accent-color: var(--lime); scroll-margin-bottom: 4.25rem; }
+  .upgrade-option[aria-pressed="true"] { border-color: var(--option-accent, var(--lime)); background: #2b4529; box-shadow: inset 3px 0 var(--option-accent, var(--lime)); }
+  .upgrade-option:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+  .upgrade-option:disabled { opacity: .58; cursor: default; }
+  .upgrade-icon { display: block; flex: 0 0 auto; width: 1.8rem; height: 1.8rem; image-rendering: pixelated; background: #101f1a; border-radius: 4px; }
   .upgrade-option > span { display: grid; gap: .09rem; min-width: 0; }
   .upgrade-option strong { overflow-wrap: anywhere; font-size: .79rem; line-height: 1.15; }
   .upgrade-option small { font: .655rem/1.2 var(--mono); color: #c1d1bb; }
@@ -236,7 +236,7 @@
     .preview-description { grid-column: 1 / -1; margin: .18rem .45rem .2rem; }
     .preview-stats { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0 .45rem .18rem; }
     #weapon-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    #weapon-options .upgrade-option small { display: none; }
+    .upgrade-icon { width: 1.35rem; height: 1.35rem; }
   }
   @media (max-height: 635px) {
     body:has(.workshop:not([hidden])) .mast {
@@ -255,8 +255,9 @@
     .workshop-clearance { display: none; }
     .workshop-header { padding-block: .43rem; }
     #weapon-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    #weapon-options .upgrade-option small { display: none; }
     .upgrade-option { gap: .28rem; padding-inline: .32rem; }
+    .upgrade-icon { width: 1.2rem; height: 1.2rem; }
+    .upgrade-option small { font-size: .61rem; }
     .upgrade-preview { grid-template-columns: minmax(0, 1fr) minmax(0, 43%); }
     .preview-overview { display: contents; }
     .preview-category { grid-area: 1 / 1; margin: .4rem .45rem 0; }
@@ -680,9 +681,34 @@
       weapon("kiln", "Kiln Breaker", "blast", 3.75, 1.78, 385, "Smashes wood or stone and chips other exposed walls in its blast.", { radius: 10, proximity: 21, blast: 79, wallPower: 5, wallSplash: true }),
       weapon("counterturn", "Counterturn", "guided", 2.25, .85, 650, "Banks like a normal shell, then acquires a target around the corner.", { lock: 220, turn: 5.5, bankLock: true, bankBonus: .75 }),
       weapon("lattice", "Lattice Driver", "bank", 1.25, .98, 830, "Its first bounce throws three shards with individual bank bonuses.", { bankBonus: 1, bankStages: 2, split: 3 })
+    ], [
+      weapon("ion-loom", "Ion Loom", "rapid", 1.25, .33, 870, "A lightning dart chains through up to two nearby exposed tanks. The arc weakens at each jump.",
+        { chain: 106, chainCount: 2, range: 635, pixel: "ion", accent: "#63f3ff", caption: "Chains twice" }),
+      weapon("starfall", "Starfall Array", "fan", .75, 1.27, 565, "Five staggered shells burst on impact. The small blasts overlap at close range.",
+        { rounds: 5, spread: .32, ripple: true, blast: 24, radius: 4, range: 480, pixel: "star", accent: "#ffca70", caption: "Explosive fan" }),
+      weapon("solar-anvil", "Solar Anvil", "blast", 4.25, 1.95, 330, "A slow burning core crushes wood and stone, then sends a wide shockwave through exposed cover.",
+        { radius: 11, proximity: 23, blast: 94, wallPower: 6, wallSplash: true, pixel: "sun", accent: "#ff8a62", caption: "Siege shockwave" }),
+      weapon("prism-wasp", "Prism Wasp", "guided", 1.25, 1.09, 610, "Two seekers pierce their first target and steer toward another at half damage.",
+        { rounds: 2, spread: .17, lock: 204, turn: 4.6, pierce: 1, range: 760, pixel: "wasp", accent: "#caabff", caption: "Piercing seekers" }),
+      weapon("mirror-crown", "Mirror Crown", "bank", 1, 1.13, 830, "The first rail bounce scatters five shards. They pick up damage on the next bank.",
+        { bankBonus: .75, bankStages: 2, split: 5, range: 1090, pixel: "crown", accent: "#d0ff83", caption: "Five bank shards" })
     ]
   ].map((tier, index) => tier.map((gun) => ({ ...gun, tier: index + 1 })));
   const WEAPONS = new Map([FIELD_CANNON, ...WEAPON_TIERS.flat()].map((gun) => [gun.id, gun]));
+  const UPGRADE_PIXELS = {
+    speed: ["0000000","0001210","0012210","0122100","0122210","0012100","0010000"],
+    shield: ["0111110","1222221","1223221","1223221","0122210","0012100","0001000"],
+    rapid: ["0000100","0001220","1122231","0122332","1122231","0001220","0000100"],
+    fan: ["0000110","0011221","1101100","1222300","1101100","0011221","0000110"],
+    blast: ["0011100","0122210","1223221","1233321","1223221","0122210","0011100"],
+    guided: ["0110100","1221110","0122221","0012332","0122221","1221110","0110100"],
+    bank: ["0000111","0001221","0012310","0123100","1231000","1210011","1100011"],
+    ion: ["0001210","0012210","0123100","0123321","0001321","0012210","0012100"],
+    star: ["0001000","0102010","0123210","1233321","0123210","0102010","0001000"],
+    sun: ["1001001","0112110","0123210","1233321","0123210","0112110","1001001"],
+    wasp: ["1100110","1211210","0122221","0013332","0122221","1211210","1100110"],
+    crown: ["1001001","2102012","2213122","1233321","0122210","0011100","0001000"]
+  };
   const BOSS_MODELS = [
     { name: "Trishot", color: "#ff91af", trim: "#ffe0af", sprite: "triple", role: "rapid" },
     { name: "Ironclad", color: "#ffb968", trim: "#fff0ae", sprite: "armor", role: "blast" },
@@ -1200,49 +1226,77 @@
   function populateWorkshop(selected) {
     const systems = byId("upgrade-options");
     const armory = byId("weapon-options");
-    for (const options of [systems, armory]) options.querySelectorAll("label").forEach((option) => option.remove());
+    for (const options of [systems, armory]) options.querySelectorAll(".upgrade-option").forEach((option) => option.remove());
     const current = playerStats();
-    function addOption(options, key, label, detail, maxed = false, color) {
-      const option = document.createElement("label");
+    function addOption(options, key, label, detail, maxed, color, sprite) {
+      const option = document.createElement("button");
       option.className = "upgrade-option";
-      if (color) option.style.setProperty("--option-accent", color);
-      const input = document.createElement("input");
-      input.type = "radio";
-      input.name = "upgrade";
-      input.value = key;
-      input.disabled = maxed;
-      input.checked = selected === key && !maxed;
+      option.type = "button";
+      option.value = key;
+      option.disabled = maxed;
+      option.style.setProperty("--option-accent", color);
+      option.setAttribute("aria-pressed", String(selected === key && !maxed));
+      const icon = document.createElement("canvas");
+      icon.width = icon.height = 11;
+      icon.className = "upgrade-icon";
+      icon.setAttribute("aria-hidden", "true");
+      paintUpgradePixels(icon.getContext("2d"), sprite, 5.5, 5.5, 1, color);
       const copy = document.createElement("span");
       const title = document.createElement("strong");
       title.textContent = label;
       const stats = document.createElement("small");
       stats.textContent = detail;
       copy.append(title, stats);
-      option.append(input, copy);
+      option.append(icon, copy);
+      option.addEventListener("click", () => {
+        if (state.phase !== "workshop") return;
+        selectedUpgrade()?.setAttribute("aria-pressed", "false");
+        option.setAttribute("aria-pressed", "true");
+        refreshWorkshopPreview();
+      });
       options.append(option);
     }
     for (const { key, label, value } of UPGRADES) {
       const rank = upgrades[key] ?? 0;
       const maxed = rank >= (key === "speed" ? 4 : 8);
       const next = playerStats({ ...upgrades, [key]: rank + 1 });
-      addOption(systems, key, label, maxed ? `${value(current)} · Maxed` : `${value(current)} → ${value(next)}`, maxed);
+      addOption(systems, key, label, maxed ? `${value(current)} · Maxed` : `${value(current)} → ${value(next)}`,
+        maxed, key === "speed" ? "#80f6dd" : "#97e6ff", key);
     }
     const tier = Math.min(state.level / 3, WEAPON_TIERS.length);
     for (const gun of WEAPON_TIERS[tier - 1]) {
       const role = WEAPON_ROLES[gun.role];
       const equipped = gun === current.gun;
-      addOption(armory, gun.id, gun.name, equipped ? `${role.name} · Equipped` : role.name, equipped, role.color);
+      addOption(armory, gun.id, gun.name, equipped ? "Equipped" : gun.caption ?? role.name,
+        equipped, gun.accent ?? role.color, gun.pixel ?? gun.role);
     }
     refreshWorkshopPreview();
   }
 
+  function selectedUpgrade() {
+    return byId("upgrade-form").querySelector('.upgrade-option[aria-pressed="true"]:not(:disabled)');
+  }
+
+  function paintUpgradePixels(painter, sprite, x, y, scale, color) {
+    const pixels = UPGRADE_PIXELS[sprite];
+    const palette = ["", color + "85", color, "#fff4d0"];
+    for (const [row, strip] of pixels.entries()) {
+      for (let column = 0; column < strip.length; column++) {
+        if (strip[column] === "0") continue;
+        painter.fillStyle = palette[strip[column]];
+        painter.fillRect(Math.round(x - strip.length * scale / 2) + column * scale,
+          Math.round(y - pixels.length * scale / 2) + row * scale, scale, scale);
+      }
+    }
+  }
+
   function refreshWorkshopPreview() {
-    const key = byId("upgrade-form").querySelector("input:checked")?.value;
+    const key = selectedUpgrade()?.value;
     const gun = WEAPONS.get(key);
     const system = UPGRADES.find((upgrade) => upgrade.key === key);
     const role = gun && WEAPON_ROLES[gun.role];
     byId("install-upgrade").disabled = !key;
-    byId("upgrade-preview").style.setProperty("--preview-accent", role?.color ?? PLAYER);
+    byId("upgrade-preview").style.setProperty("--preview-accent", gun?.accent ?? role?.color ?? PLAYER);
     byId("preview-category").textContent = gun ? `${role.name} · Tier ${gun.tier}` : system ? "Tank system" : "";
     byId("preview-title").textContent = gun?.name ?? system?.label ?? "Select an upgrade";
     byId("preview-copy").textContent = gun?.description ?? system?.description ?? "Preview its stats and firing pattern here.";
@@ -1586,7 +1640,7 @@
     let turn = 0;
     let best = 0;
     for (const target of shell.targets) {
-      if (target.hp <= 0) continue;
+      if (target.hp <= 0 || shell.pierced?.has(target)) continue;
       const x = target.x - shell.x;
       const y = target.y - shell.y;
       const distance = Math.hypot(x, y);
@@ -1663,8 +1717,8 @@
 
   function explodeShell(shell, primary, impactWall) {
     const { blast } = shell.gun;
-    const color = WEAPON_ROLES.blast.color;
-    const marked = { x: shell.x, y: shell.y, dx: shell.dx, dy: shell.dy, color, age: 0, blast };
+    const color = shell.gun.accent ?? WEAPON_ROLES.blast.color;
+    const marked = { x: shell.x, y: shell.y, dx: shell.dx, dy: shell.dy, color, age: 0, blast, pixel: shell.gun.pixel };
     state.impacts.push(marked);
     spark(shell.x, shell.y, color, 34);
     sound("blast");
@@ -1697,19 +1751,36 @@
   function hitWithShell(shell, target) {
     const damage = shotDamage(shell);
     let landed = damageTank(shell, target, damage);
+    if (landed && shell.gun.pixel) pixelImpact(shell, 20);
     if (shell.gun.chain) {
-      const arcTarget = shell.targets.filter((other) => other !== target && other.hp > 0)
-        .map((other) => ({ other, range: Math.hypot(other.x - target.x, other.y - target.y) }))
-        .filter(({ range }) => range <= shell.gun.chain)
-        .sort((a, b) => a.range - b.range)
-        .find(({ other }) => openLine(target, other))?.other;
-      if (arcTarget) {
-        state.impacts.push({ x: target.x, y: target.y, toX: arcTarget.x, toY: arcTarget.y,
-          dx: 0, dy: 0, color: WEAPON_ROLES.rapid.color, age: 0 });
-        landed = damageTank(shell, arcTarget, Math.max(.25, Math.round(damage * 2) / 4), false) || landed;
+      const visited = new Set([target]);
+      let from = target;
+      for (let jump = 1; jump <= (shell.gun.chainCount ?? 1); jump++) {
+        const arcTarget = shell.targets.filter((other) => !visited.has(other) && other.hp > 0)
+          .map((other) => ({ other, range: Math.hypot(other.x - from.x, other.y - from.y) }))
+          .filter(({ range }) => range <= shell.gun.chain)
+          .sort((a, b) => a.range - b.range)
+          .find(({ other }) => openLine(from, other))?.other;
+        if (!arcTarget) break;
+        state.impacts.push({ x: from.x, y: from.y, toX: arcTarget.x, toY: arcTarget.y,
+          dx: 0, dy: 0, color: shell.gun.accent ?? WEAPON_ROLES.rapid.color, age: 0 });
+        landed = damageTank(shell, arcTarget, Math.max(.25, Math.round(damage * 4 / 2 ** jump) / 4), false) || landed;
+        visited.add(arcTarget);
+        from = arcTarget;
       }
     }
     if (landed) resolveHit(shell.owner === state.player);
+  }
+
+  function pixelImpact(shell, size) {
+    state.impacts.push({ x: shell.x, y: shell.y, dx: 0, dy: 0, color: shell.gun.accent,
+      age: 0, blast: size, pixel: shell.gun.pixel });
+  }
+
+  function shardAngles(gun) {
+    if (gun.split === 5) return [-.26, -.13, 0, .13, .26];
+    if (gun.split === 3) return [-.14, 0, .14];
+    return [-.095, .095];
   }
 
   function moveShell(shell, dt) {
@@ -1748,7 +1819,8 @@
           const angle = Math.atan2(shell.dy, shell.dx);
           const gun = relay ? { ...shell.gun, damage: .75, radius: SHELL_RADIUS, proximity: 0, blast: 0, wallPower: 0, chain: 0, pierce: 0 }
             : { ...shell.gun, damage: .75 };
-          const spreads = relay || shell.gun.split === 3 ? [-.14, 0, .14] : [-.095, .095];
+          const spreads = shardAngles(relay ? { split: 3 } : shell.gun);
+          if (shell.gun.pixel) pixelImpact(shell, 26);
           for (const spread of spreads) {
             state.shells.push({ ...shell, gun, splitSpent: true, dx: Math.cos(angle + spread), dy: Math.sin(angle + spread), trail: [] });
           }
@@ -2580,7 +2652,7 @@
   }
 
   function drawBarrel(painter, gun, start, color) {
-    const accent = gun.role === "standard" ? color : WEAPON_ROLES[gun.role].color;
+    const accent = gun.accent ?? (gun.role === "standard" ? color : WEAPON_ROLES[gun.role].color);
     painter.fillStyle = accent;
     const width = gun.role === "blast" ? 9 : gun.role === "rapid" ? 3 : 5;
     painter.fillRect(start, -width / 2, 21, width);
@@ -2590,6 +2662,11 @@
     }
     if (gun.blast || gun.lock || gun.bankBonus) {
       painter.fillRect(start + 16, -width / 2 - 2, 4, width + 4);
+    }
+    if (gun.pixel) {
+      painter.fillStyle = "#fff4d0";
+      painter.fillRect(start + 15, -2, 2, 4);
+      painter.fillRect(start + 19, -2, 2, 4);
     }
     if (gun.tier > 0) {
       painter.fillStyle = "#142b26";
@@ -2814,8 +2891,9 @@
   function drawWorkshopPreview(seconds) {
     const preview = byId("preview-art");
     const art = preview.getContext("2d");
-    const { gun, system, current, next } = previewSelection;
-    const color = gun ? WEAPON_ROLES[gun.role].color : PLAYER;
+    const { gun: selected, system, current, next } = previewSelection;
+    const gun = selected && { ...selected, pixel: selected.pixel ?? selected.role };
+    const color = gun ? gun.accent ?? WEAPON_ROLES[gun.role].color : PLAYER;
     const frozen = reducedMotion.matches;
     const cycle = frozen ? .53 : (seconds / 1.65) % 1;
     art.setTransform(preview.width / 240, 0, 0, preview.height / 120, 0, 0);
@@ -2846,7 +2924,7 @@
         art.restore();
         art.fillStyle = paint;
         art.font = "bold 9px ui-monospace, monospace";
-      art.fillText(label, 23, y - 16);
+        art.fillText(label, 23, y - 16);
       }
       return;
     }
@@ -2882,14 +2960,24 @@
     for (let wave = 0; wave < waves; wave++) {
       const progress = (cycle + wave / waves) % 1;
       for (const [index, shot] of shotAngles(gun, 0).entries()) {
-        const shards = gun.split === 3 ? [-1, 0, 1] : [-1, 1];
+        const shards = shardAngles(gun).map((angle) => angle / .14);
         for (const shard of gun.split && progress >= .4 ? shards : [0]) {
           const pacing = gun.ripple ? 1.16 - Math.abs(index - 2) * .18 : 1;
-          const traveled = Math.min(1, progress * (gun.blast ? 1.27 : 1.04) * pacing);
+          const rate = (gun.pixel ? 1.4 : gun.blast ? 1.27 : 1.04) * pacing;
+          const traveled = Math.min(1, progress * rate);
           const [x, y] = point(traveled, shot, shard);
           const previous = point(Math.max(0, traveled - .035), shot, shard);
-          if (gun.blast && traveled === 1) {
-            const burst = (progress - 1 / 1.27) / (1 - 1 / 1.27);
+          if (gun.pixel && traveled === 1) {
+            const burst = (progress - 1 / rate) / (1 - 1 / rate);
+            drawPixelBurst(art, x, y, gun.blast ? gun.blast * .52 : 22, burst, color, gun.pixel);
+            if (gun.chainCount) {
+              for (const [index, offset] of [18, -24].entries()) {
+                line(art, x, y, x + (index ? -13 : 20), y + offset, color + "90", 2);
+                paintUpgradePixels(art, "ion", x + (index ? -13 : 20), y + offset, 1, color);
+              }
+            }
+          } else if (gun.blast && traveled === 1) {
+            const burst = (progress - 1 / rate) / (1 - 1 / rate);
             art.strokeStyle = color;
             art.globalAlpha = 1 - burst;
             art.beginPath();
@@ -2929,8 +3017,26 @@
 
   function drawShell(shell, painter = ctx, clock = state.elapsed) {
     const gun = shell.gun;
-    const glow = WEAPON_ROLES[gun.role].color;
+    const glow = gun.accent ?? WEAPON_ROLES[gun.role].color;
     const color = gun.role === "standard" ? shell.owner.color : glow;
+    if (gun.pixel) {
+      const frame = reducedMotion.matches ? 0 : Math.floor(clock * 14) % 3;
+      const unit = gun.radius > 8 ? 3 : gun.radius > 5 ? 2 : 1;
+      painter.save();
+      for (const [index, [x, y]] of shell.trail.entries()) {
+        painter.fillStyle = (index + frame) % 3 === 0 ? color : color + "70";
+        const block = (index + frame) % 2 ? unit * 2 : unit;
+        painter.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, block, block);
+        if (gun.lock && index % 2 === 0) {
+          const side = index % 4 === 0 ? 1 : -1;
+          painter.fillRect(Math.round(x - shell.dy * side * 5), Math.round(y + shell.dx * side * 5), 2, 2);
+        }
+      }
+      paintUpgradePixels(painter, gun.pixel, shell.x, shell.y, unit, shell.bounces ? "#f2ffae" : color);
+      if (gun.pixel === "sun") drawPixelBurst(painter, shell.x, shell.y, 21, .34 + frame * .14, color, "sun");
+      painter.restore();
+      return;
+    }
     painter.save();
     painter.lineWidth = gun.blast ? gun.radius * .7 : gun.role === "rapid" ? 2 : 3;
     painter.strokeStyle = shell.bounces ? "#eeffb780" : color + "92";
@@ -2984,6 +3090,24 @@
     painter.restore();
   }
 
+  function drawPixelBurst(painter, x, y, size, progress, color, sprite) {
+    const motion = reducedMotion.matches ? .66 : progress;
+    const radius = size * (.22 + .78 * (1 - (1 - motion) ** 2));
+    const unit = size > 44 ? 3 : 2;
+    painter.save();
+    painter.globalAlpha *= Math.max(0, 1 - progress) * .85;
+    painter.fillStyle = color;
+    for (let i = 0; i < 16; i++) {
+      const angle = i * Math.PI / 8;
+      const reach = radius * (i % 2 ? .77 : 1);
+      const xStep = Math.round((x + Math.cos(angle) * reach) / unit) * unit;
+      const yStep = Math.round((y + Math.sin(angle) * reach) / unit) * unit;
+      painter.fillRect(xStep, yStep, unit * (i % 2 ? 1 : 2), unit);
+    }
+    if (progress < .68) paintUpgradePixels(painter, sprite, x, y, unit, color);
+    painter.restore();
+  }
+
   function drawMine(mine) {
     ctx.save();
     ctx.translate(mine.x, mine.y);
@@ -3024,6 +3148,10 @@
 
   function drawImpact(impact) {
     const progress = Math.min(1, impact.age / .34);
+    if (impact.pixel) {
+      drawPixelBurst(ctx, impact.x, impact.y, impact.blast, progress, impact.color, impact.pixel);
+      return;
+    }
     if (impact.toX !== undefined) {
       const dx = impact.toX - impact.x;
       const dy = impact.toY - impact.y;
@@ -3272,11 +3400,10 @@
       else retry();
     });
     const workshopForm = byId("upgrade-form");
-    workshopForm.addEventListener("change", refreshWorkshopPreview);
     workshopForm.addEventListener("submit", (event) => {
       event.preventDefault();
       if (state.phase !== "workshop") return;
-      const selected = workshopForm.querySelector("input:checked:not(:disabled)");
+      const selected = selectedUpgrade();
       if (!selected) return;
       if (WEAPONS.has(selected.value)) upgrades.gun = selected.value;
       else upgrades[selected.value] = (upgrades[selected.value] ?? 0) + 1;
@@ -3294,7 +3421,7 @@
       updateHud();
     });
     settingDialog.addEventListener("close", () => {
-      if (state.phase === "workshop") populateWorkshop(workshopForm.querySelector("input:checked")?.value);
+      if (state.phase === "workshop") populateWorkshop(selectedUpgrade()?.value);
       renderRoundCard();
       updateHud();
       if (canPlay()) canvas.focus({ preventScroll: true });
@@ -3330,7 +3457,7 @@
         return;
       }
       const intermission = ["cleared", "celebration", "workshop"].includes(state.phase);
-      if (event.code === "Space" && (intermission || state.phase === "finished") && !event.target.matches?.("#upgrade-form input")) {
+      if (event.code === "Space" && (intermission || state.phase === "finished") && !event.target.matches?.("#upgrade-form .upgrade-option")) {
         // A held fire key must never activate a newly focused intermission button.
         event.preventDefault();
         return;
@@ -3340,7 +3467,8 @@
         event.preventDefault();
         if (!event.repeat) {
           if (state.phase === "workshop") {
-            if (!byId("install-upgrade").disabled) workshopForm.requestSubmit();
+            if (event.target.matches?.('.upgrade-option[aria-pressed="false"]')) event.target.click();
+            else if (!byId("install-upgrade").disabled) workshopForm.requestSubmit();
           } else {
             byId("play").click();
           }
@@ -3445,12 +3573,11 @@
     if (startEdge && instructions.open && !document.hidden) instructions.close();
     if (!active) return;
     if (state.phase === "workshop" && directionEdge) {
-      const choices = [...byId("upgrade-form").querySelectorAll("input:not(:disabled)")];
-      const current = choices.findIndex((choice) => choice.checked);
+      const choices = [...byId("upgrade-form").querySelectorAll(".upgrade-option:not(:disabled)")];
+      const current = choices.indexOf(selectedUpgrade());
       const index = current < 0 && direction < 0 ? choices.length - 1 : (current + direction + choices.length) % choices.length;
       const choice = choices[index];
-      choice.checked = true;
-      choice.dispatchEvent(new Event("change", { bubbles: true }));
+      choice.click();
       choice.focus();
     }
     if (!startEdge) return;
