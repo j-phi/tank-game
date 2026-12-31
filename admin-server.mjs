@@ -40,14 +40,15 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  const page = locations.get(request.url);
+  const path = request.url.split("?")[0];
+  const page = locations.get(path);
   if (!page) {
     response.writeHead(404).end();
     return;
   }
   try {
     let html = await readFile(page, "utf8");
-    if (request.url !== "/requirements/index.html") {
+    if (path !== "/requirements/index.html") {
       const playground = await readFile(fragment, "utf8");
       const enabled = "<script>function playgroundAuthorized() { return true; }</script>";
       html = html.replace("</body>", () => `${enabled}\n${playground}\n</body>`);

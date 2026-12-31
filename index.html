@@ -718,6 +718,17 @@
     ]
   ].map((tier, index) => tier.map((gun) => ({ ...gun, tier: index + 1 })));
   const WEAPONS = new Map([FIELD_CANNON, ...WEAPON_TIERS.flat()].map((gun) => [gun.id, gun]));
+  const LIGHT_SHELL = { ...FIELD_CANNON, name: "Light shell", damage: .75, reload: .48 };
+  const TAP_ATTACKS = {
+    sunburst: LIGHT_SHELL,
+    kiln: LIGHT_SHELL,
+    "solar-anvil": LIGHT_SHELL,
+    phase: { ...WEAPONS.get("pulse"), name: "Pulse bolt", damage: .5 },
+    "ion-loom": { ...WEAPONS.get("needle"), name: "Arc dart", damage: .5, reload: .24 },
+    starfall: { ...WEAPONS.get("scatter"), name: "Light fan", damage: .5, reload: .58 },
+    "prism-wasp": { ...WEAPONS.get("tracker"), name: "Light seeker", damage: .75, reload: .44 },
+    "mirror-crown": { ...WEAPONS.get("railjack"), name: "Twin shards", damage: .75, reload: .54 }
+  };
   const UPGRADE_PIXELS = {
     speed: ["0000000","0001210","0012210","0122100","0122210","0012100","0010000"],
     shield: ["0111110","1222221","1223221","1223221","0122210","0012100","0001000"],
@@ -1001,7 +1012,7 @@
   function tank(x, y, angle, color, stats) {
     return {
       x, y, angle, color, stats, size: stats.size ?? 1, vx: 0, vy: 0, hp: stats.shield, maxHp: stats.shield,
-      cooldown: 0, charge: null, singleFire: false, hurt: 0, recoil: 0,
+      cooldown: 0, charge: null, hurt: 0, recoil: 0,
       boostedUntil: 0, turboUntil: 0, railUntil: 0, jamUntil: 0, guard: 0, loanUntil: 0,
       chassisAngle: angle, treadX: x, treadY: y, treads: [0, 0]
     };
@@ -1159,6 +1170,15 @@
     }
   }
 
+  function closeWinPreview() {
+    const url = new URL(location.href);
+    url.searchParams.delete("preview");
+    history.replaceState(null, "", url);
+    bossLineup = [];
+    newRound("ready");
+    byId("start").focus({ preventScroll: true });
+  }
+
   function skipInstructions() {
     try {
       if (document.cookie.split(";").some((entry) => entry.trim() === "rally_hide_instructions=1")) return true;
@@ -1219,7 +1239,7 @@
     if (campaignClear) {
       byId("round-title").textContent = "Campaign complete!";
       byId("round-copy").textContent = `You defeated all ${BOSS_MODELS.length} bosses. Keep playing in endless mode.`;
-      byId("play").textContent = "Continue to Tank Workshop";
+      byId("play").textContent = state.previewWin ? "Back to title" : "Continue to Tank Workshop";
     } else if (phase === "celebration") {
       byId("round-title").textContent = "Congratulations!";
       byId("round-copy").textContent = `You defeated ${state.boss.name}. Choose an upgrade for your tank.`;
@@ -1343,7 +1363,7 @@
     byId("preview-category").textContent = gun ? `${role.name} · Tier ${gun.tier}` : system ? "Tank system" : "";
     byId("preview-title").textContent = gun?.name ?? system?.label ?? "Select an upgrade";
     byId("preview-copy").textContent = (gun?.description ?? system?.description ?? "Preview its stats and firing pattern here.") +
-      (gun?.charge ? " Hold Fire to charge and repeat." : "");
+      (gun?.charge ? " Hold and release for full power." : "");
     const stats = byId("preview-stats");
     stats.replaceChildren();
     const current = playerStats();
@@ -1360,6 +1380,7 @@
       ["Hit damage", compare(gun.damage, equipped.damage, "more", "less")],
       [gun.charge || equipped.charge ? "Fire cycle" : "Reload", compare(gun.reload, equipped.reload, "slower", "quicker")],
       ...(gun.charge ? [["Charge time", `${gun.charge.toFixed(2)} s`]] : []),
+      ...(TAP_ATTACKS[gun.id] ? [["Quick tap", TAP_ATTACKS[gun.id].name]] : []),
       ["Shot speed", compare(gun.speed, equipped.speed, "faster", "slower")],
       ["Volley size", gun.rounds === equipped.rounds ? "Same" : `${equipped.rounds} → ${gun.rounds}`],
       ["Reach", compare(gun.range, equipped.range, "longer", "shorter")],
@@ -1448,7 +1469,7 @@
     else if (state.phase === "celebration" && state.level === CAMPAIGN_FINAL_LEVEL) message = "Campaign complete";
     else if (state.phase === "celebration" || state.phase === "workshop") message = `${state.boss.name} defeated`;
     else if (isPaused() && state.phase === "playing") message = "Paused";
-    else if (chargeMode === "ready") message = "Shot ready";
+    else if (chargeMode === "ready") message = "Ready · Release to fire";
     else if (warning) message = "Incoming fire";
     else if (charge) message = "Charging shot";
     else if (state.noticeUntil > state.elapsed) message = state.notice;
@@ -1664,9 +1685,8 @@
       angle + (gun.rounds > 1 ? gun.spread * (2 * index / (gun.rounds - 1) - 1) : 0));
   }
 
-  function fireShell(body, angle = body.angle, burst = false) {
+  function fireShell(body, angle = body.angle, burst = false, gun = activeGun(body)) {
     if (body.cooldown > 0 && !burst) return;
-    const gun = activeGun(body);
     // Boss fans share a damage budget so a point-blank spread leaves a chance to escape.
     const volley = body.boss && gun.role === "fan" ? { remaining: state.difficulty.bossVolleyCap } : null;
     // Resolve the barrel segment too so a tank against a wall cannot shoot through it.
@@ -1681,7 +1701,7 @@
     }
     const boosted = body.boostedUntil > state.elapsed;
     body.cooldown = Math.max(.05, gun.reload * (boosted ? .63 : 1) -
-      (gun.charge && body === state.player ? chargeDuration(gun, boosted) + CHARGE_READY_TIME : 0));
+      (gun.charge && body === state.player ? chargeDuration(gun, boosted) : 0));
     const heavy = heavyWeapon(gun);
     body.recoil = heavy ? .23 : .12;
     body.lastShotAt = state.elapsed;
@@ -1708,27 +1728,24 @@
   function updatePlayerFire(held) {
     const { player, elapsed } = state;
     const gun = activeGun(player);
-    if (player.charge && player.charge.gun !== gun) {
-      player.charge = null;
-      player.singleFire = false;
-    }
+    if (player.charge && player.charge.gun !== gun) player.charge = null;
     if (!gun.charge) {
-      if (held || player.singleFire) fireShell(player);
-      player.singleFire = false;
+      if (held) fireShell(player);
       return;
     }
-    if (!held && !player.singleFire) {
-      if (player.charge && elapsed >= player.charge.readyAt) fireShell(player);
+    if (!held) {
+      if (!player.charge) return;
+      const shot = elapsed >= player.charge.readyAt ? gun : TAP_ATTACKS[gun.id];
       player.charge = null;
+      if (shot) fireShell(player, player.angle, false, shot);
       return;
     }
     if (player.cooldown > 0) return;
     player.charge ??= { gun, start: elapsed, readyAt: elapsed + chargeDuration(gun, player.boostedUntil > elapsed) };
-    if (elapsed >= player.charge.readyAt + CHARGE_READY_TIME) {
-      fireShell(player);
-      player.charge = null;
-      player.singleFire = false;
-    }
+  }
+
+  function playerFireHeld() {
+    return keys.has("Space") || touch.fire !== null || controller.fire;
   }
 
   function heavyWeapon(gun) {
@@ -2484,7 +2501,7 @@
     if (strength > .12) player.angle = Math.atan2(y, x);
     const aimScale = strength > .12 ? Math.max(1, strength) : Infinity;
     moveTank(player, rivals, x / aimScale, y / aimScale, driveSpeed(player), dt);
-    updatePlayerFire(keys.has("Space") || touch.fire !== null || controller.fire);
+    updatePlayerFire(playerFireHeld());
     for (const rival of rivals) {
       if (rival.hp > 0) updateBot(rival, dt);
     }
@@ -3582,10 +3599,7 @@
 
   function clearInput() {
     keys.clear();
-    if (state?.player) {
-      state.player.charge = null;
-      state.player.singleFire = false;
-    }
+    if (state?.player) state.player.charge = null;
     touch.x = 0;
     touch.y = 0;
     touch.stick = null;
@@ -3689,8 +3703,8 @@
     fire.addEventListener("click", (event) => {
       if (event.detail === 0 && canPlay()) {
         enableAudio();
-        state.player.singleFire = true;
-        updatePlayerFire(false);
+        updatePlayerFire(true);
+        updatePlayerFire(playerFireHeld());
       }
     });
     for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -3705,6 +3719,9 @@
         if (touch.fire !== event.pointerId) return;
         touch.fire = null;
         fire.classList.remove("held");
+        if (playerFireHeld()) return;
+        if (name === "pointerup" && canPlay()) updatePlayerFire(false);
+        else state.player.charge = null;
       });
     }
   }
@@ -3731,6 +3748,7 @@
     byId("play").addEventListener("click", () => {
       if (state.phase === "playing") resumeRound();
       else if (state.phase === "cleared") startLevel(state.level + 1);
+      else if (state.previewWin) closeWinPreview();
       else if (state.phase === "celebration") openWorkshop();
       else retry();
     });
@@ -3819,7 +3837,8 @@
           byId("play").focus({ preventScroll: true });
         }
       } else if (canPlay() && (driveCodes.has(event.code) || event.code === "Space")) {
-        if (event.code === "Space" && event.target.closest?.("button, a, input")) return;
+        const control = event.target.closest?.("button, a, input");
+        if (event.code === "Space" && control && control.id !== "fire") return;
         event.preventDefault();
         keys.add(event.code);
         if (event.code === "Space" && !event.repeat) {
@@ -3829,7 +3848,11 @@
       }
     });
     window.addEventListener("keyup", (event) => {
-      keys.delete(event.code);
+      const held = keys.delete(event.code);
+      if (held && event.code === "Space" && canPlay() && !playerFireHeld()) {
+        event.preventDefault();
+        updatePlayerFire(false);
+      }
       if (event.code === "Space" && !settingDialog.open && state.phase !== "playing" && event.target.matches?.("#play, #install-upgrade")) {
         event.preventDefault();
       }
@@ -4101,7 +4124,12 @@
   }
 
   loadPreferences();
-  newRound("ready");
+  if (new URLSearchParams(location.search).get("preview") === "win") {
+    newRound("ready", CAMPAIGN_FINAL_LEVEL);
+    state.previewWin = true;
+    state.rivals.forEach((rival) => { rival.hp = 0; });
+    endRound("win", "hit");
+  } else newRound("ready");
   bindControls();
   resizeCanvas();
   new ResizeObserver(resizeCanvas).observe(canvas);
