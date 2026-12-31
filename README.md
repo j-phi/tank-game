@@ -1,6 +1,6 @@
 # Ricochet Rally
 
-Ricochet Rally is a browser arcade game. Bank shots around cover and face a stronger boss every three levels. After each boss, use the Tank Workshop to improve drive speed, add shield, or equip a new ammunition type. After level three, mines appear near cover and rotating rail layouts allow up to three banks per shot.
+Ricochet Rally is a browser arcade game. Bank shots around cover and face a stronger boss every three levels. Defeat all 15 bosses through level 45 to finish the campaign, then keep playing in endless mode. After each boss, use the Tank Workshop to improve drive speed, add shield, or equip a new ammunition type. After level three, mines appear near cover and rotating rail layouts allow up to three banks per shot.
 
 [Play Ricochet Rally in your browser](https://j-phi.github.io/tank-game/).
 
@@ -22,7 +22,7 @@ Open **Playground** to equip either side, set upgrade ranks, and choose a rival 
 
 ## Workshop ammunition
 
-Each tier offers one gun for each combat advantage. The first seven bosses unlock tiers 1–7. Later bosses keep offering tier 7 guns and tank upgrades. Select an icon card to preview the firing pattern and compare the gun with your equipped weapon. Each drive upgrade makes the tank 12% faster than its current speed.
+Each tier offers one gun for each combat advantage. The first seven bosses unlock tiers 1–7. Later bosses keep offering tier 7 guns and tank upgrades. Hover over or focus an icon card to preview it, then select it to install. The preview compares each gun with your equipped weapon. Each drive upgrade makes the tank 12% faster than its current speed.
 
 | Advantage | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Tier 5 | Tier 6 |
 | --- | --- | --- | --- | --- | --- | --- |

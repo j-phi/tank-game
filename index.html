@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#101c19">
 <title>Ricochet Rally — Arena</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32' shape-rendering='crispEdges'%3E%3Crect width='32' height='32' rx='5' fill='%23101c19'/%3E%3Cpath fill='%235b7945' d='M4 9h20v5H4zm0 9h20v5H4z'/%3E%3Cpath fill='%23bbf26a' d='M7 12h16v8H7zm13 3h9v2h-9zM5 9h3v3H5zm6 0h3v3h-3zm6 0h3v3h-3zM5 20h3v3H5zm6 0h3v3h-3zm6 0h3v3h-3z'/%3E%3Cpath fill='%2324402b' d='M13 14h7v4h-7z'/%3E%3Cpath fill='%23e1ffae' d='M17 15h5v2h-5z'/%3E%3C/svg%3E">
 <style>
   :root {
     color-scheme: dark;
@@ -125,6 +126,11 @@
   .result-screen .round-card { position: relative; min-height: clamp(17rem, 43vw, 27rem); padding: .8rem; background: #091911a0; }
   .result-screen .round-card > div { width: min(100%, 24rem); padding: .9rem 1.1rem 1.1rem; }
   .result-art { display: block; width: min(100%, 17rem); height: auto; margin: 0 auto .65rem; }
+  .campaign-clear > div {
+    border-color: #b69a56; background: #172820;
+    box-shadow: 0 0 1.4rem #eac66f26;
+  }
+  .campaign-clear h2 { color: #fff0a2; }
   .workshop {
     container-type: inline-size;
     --bay-pad: clamp(.6rem, 2vw, 1.05rem);
@@ -400,6 +406,7 @@
   }
   @media (orientation: landscape) and (max-height: 340px) and (pointer: coarse) {
     .result-art { display: none; }
+    .campaign-clear .result-art { display: block; width: min(11rem, 53dvh); }
     .result-screen .round-card p { margin-block: .25rem .4rem; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -488,7 +495,6 @@
             <p class="touch-pause-details" id="touch-pause-details" hidden></p>
             <div class="round-actions">
               <button type="button" class="primary" id="play">Continue</button>
-              <button type="button" class="quiet" id="intermission-restart" hidden>Restart</button>
             </div>
             <div class="touch-pause-actions" id="touch-pause-actions" hidden>
               <button class="quiet" type="button" id="touch-settings">Settings</button>
@@ -743,6 +749,7 @@
     { name: "Blitz Engine", color: "#8fffc7", trim: "#fff6c4", sprite: "blitz", role: "rapid", size: .92, pace: 1.18, ability: "rush" },
     { name: "Faultline", color: "#ff7992", trim: "#ffd5e1", sprite: "fault", role: "blast", gun: "kiln", size: 1.40, pace: .74 }
   ];
+  const CAMPAIGN_FINAL_LEVEL = BOSS_MODELS.length * 3;
   // Draw without replacement inside each band. A preview and its fight use the same draw.
   const BOSS_BANDS = [[0], [1, 2, 5, 6], [3, 4, 7, 8, 9], [10, 11, 12, 13, 14]];
   const BOSS_ARMOR = {
@@ -1182,6 +1189,7 @@
     const inWorkshop = phase === "workshop";
     const lost = phase === "finished" && (state.result === "Game over" || state.practiceResult === "loss");
     const illustrated = phase === "celebration" || phase === "finished" || phase === "cleared" || paused;
+    const campaignClear = phase === "celebration" && state.level === CAMPAIGN_FINAL_LEVEL;
     byId("game-screen").hidden = inWorkshop;
     byId("game-screen").classList.toggle("result-screen", illustrated);
     byId("workshop").hidden = !inWorkshop;
@@ -1189,23 +1197,30 @@
     byId("title-screen").hidden = phase !== "ready";
     canvas.tabIndex = phase === "playing" && !paused ? 0 : -1;
     byId("round-card").hidden = phase === "ready" || inWorkshop || (phase === "playing" && !paused);
-    byId("intermission-restart").hidden = phase !== "cleared";
+    byId("round-card").classList.toggle("campaign-clear", campaignClear);
+    byId("restart").hidden = phase === "cleared" || phase === "celebration" || inWorkshop;
     byId("round-detail").hidden = phase !== "finished" || !state.resultDetail;
     byId("touch-pause-actions").hidden = !paused;
     byId("touch-pause-details").hidden = !paused;
     const art = byId("result-art");
     art.hidden = !illustrated;
     if (illustrated) {
-      const scene = phase === "celebration" ? "victory" : lost ? "wreck" : paused ? "pause" :
+      const scene = campaignClear ? "campaign" : phase === "celebration" ? "victory" : lost ? "wreck" : paused ? "pause" :
         phase === "cleared" || state.practiceResult === "win" ? "clear" : "draw";
       const label = {
         victory: "Your tank on a victory podium", wreck: "A damaged tank with smoke rising from its hull",
-        pause: "Neon pause symbol", clear: "Neon check mark", draw: "An equals sign on a radar display"
+        pause: "Neon pause symbol", clear: "Neon check mark", draw: "An equals sign on a radar display",
+        campaign: "Your tank rolls onto a podium under a gold trophy and pixel fireworks"
       };
       art.setAttribute("aria-label", label[scene]);
-      drawIntermissionArt(art, scene);
+      if (campaignClear) drawCampaignVictory(art, reducedMotion.matches || state.victoryAt === null ? 3.6 : (performance.now() - state.victoryAt) / 1000);
+      else drawIntermissionArt(art, scene);
     }
-    if (phase === "celebration") {
+    if (campaignClear) {
+      byId("round-title").textContent = "Campaign complete!";
+      byId("round-copy").textContent = `You defeated all ${BOSS_MODELS.length} bosses. Keep playing in endless mode.`;
+      byId("play").textContent = "Continue to Tank Workshop";
+    } else if (phase === "celebration") {
       byId("round-title").textContent = "Congratulations!";
       byId("round-copy").textContent = `You defeated ${state.boss.name}. Choose an upgrade for your tank.`;
       byId("play").textContent = "Open Tank Workshop";
@@ -1213,7 +1228,7 @@
       byId("round-title").textContent = `Level ${state.level} clear`;
       const boss = bossForLevel(state.level + 1);
       const next = boss ? `Next boss: ${boss.name}.` : "The next arena is ready.";
-      byId("round-copy").textContent = `${next} Enter to continue · Esc to restart`;
+      byId("round-copy").textContent = next;
       byId("play").textContent = `Play level ${state.level + 1}`;
     } else if (phase === "finished") {
       byId("round-title").textContent = state.result;
@@ -1268,6 +1283,12 @@
       stats.textContent = detail;
       copy.append(title, stats);
       option.append(icon, copy);
+      option.addEventListener("pointerenter", (event) => {
+        if (event.pointerType !== "touch" && !option.disabled) refreshWorkshopPreview(key);
+      });
+      option.addEventListener("pointerleave", () => refreshWorkshopPreview());
+      option.addEventListener("focus", () => refreshWorkshopPreview(key));
+      option.addEventListener("blur", () => refreshWorkshopPreview());
       option.addEventListener("click", () => {
         if (state.phase !== "workshop") return;
         selectedUpgrade()?.setAttribute("aria-pressed", "false");
@@ -1310,12 +1331,14 @@
     }
   }
 
-  function refreshWorkshopPreview() {
-    const key = selectedUpgrade()?.value;
+  function refreshWorkshopPreview(hovered) {
+    if (state.phase !== "workshop") return;
+    const installed = selectedUpgrade()?.value;
+    const key = hovered ?? installed;
     const gun = WEAPONS.get(key);
     const system = UPGRADES.find((upgrade) => upgrade.key === key);
     const role = gun && WEAPON_ROLES[gun.role];
-    byId("install-upgrade").disabled = !key;
+    byId("install-upgrade").disabled = !installed;
     byId("upgrade-preview").style.setProperty("--preview-accent", gun?.accent ?? role?.color ?? PLAYER);
     byId("preview-category").textContent = gun ? `${role.name} · Tier ${gun.tier}` : system ? "Tank system" : "";
     byId("preview-title").textContent = gun?.name ?? system?.label ?? "Select an upgrade";
@@ -1422,6 +1445,7 @@
     let message = "Ready to play";
     if (state.phase === "finished") message = state.result;
     else if (state.phase === "cleared") message = `Level ${state.level} clear`;
+    else if (state.phase === "celebration" && state.level === CAMPAIGN_FINAL_LEVEL) message = "Campaign complete";
     else if (state.phase === "celebration" || state.phase === "workshop") message = `${state.boss.name} defeated`;
     else if (isPaused() && state.phase === "playing") message = "Paused";
     else if (chargeMode === "ready") message = "Shot ready";
@@ -2035,6 +2059,7 @@
 
   function endRound(result, cause) {
     state.phase = !state.practice && result === "win" ? (state.boss ? "celebration" : "cleared") : "finished";
+    if (state.phase === "celebration" && state.level === CAMPAIGN_FINAL_LEVEL) state.victoryAt = performance.now();
     for (const rival of state.rivals) {
       rival.warning = null;
       rival.burst = null;
@@ -2993,6 +3018,72 @@
     }
   }
 
+  function drawCampaignVictory(canvas, seconds) {
+    const art = canvas.getContext("2d");
+    const time = Math.max(0, Math.min(3.6, seconds));
+    const eased = (value) => 1 - (1 - Math.min(1, Math.max(0, value))) ** 3;
+    art.setTransform(2, 0, 0, 2, 0, 0);
+    art.clearRect(0, 0, 272, 95);
+    const glow = art.createRadialGradient(146, 60, 4, 146, 58, 112);
+    glow.addColorStop(0, "#ffd46c50");
+    glow.addColorStop(1, "#ffd46c00");
+    art.fillStyle = glow;
+    art.fillRect(0, 0, 272, 95);
+    for (const [x, y, w] of [[16, 48, 35], [42, 37, 17], [60, 51, 37], [194, 46, 37], [224, 36, 16], [240, 53, 22]]) {
+      art.fillStyle = "#294435";
+      art.fillRect(x, y, w, 72 - y);
+      art.fillStyle = "#e4b75c55";
+      for (let lamp = x + 4; lamp < x + w - 2; lamp += 7) art.fillRect(lamp, y + 5, 3, 2);
+    }
+    for (const y of [73, 79, 87, 94]) line(art, 7, y, 265, y, "#e5b87748");
+    for (let x = -30; x < 310; x += 22) line(art, 136 + (x - 136) * .59, 69, x, 94, "#99ad6659");
+
+    const rise = Math.round(15 * (1 - eased((time - .15) / .9)));
+    art.save();
+    art.translate(0, rise);
+    art.fillStyle = "#6f542e";
+    art.fill(new Path2D("M101 20H116V25H106V32L117 42H155L166 32V25H156V20H171V33L163 44L151 49H121L109 44L101 33Z"));
+    art.fillStyle = "#c99545";
+    art.fill(new Path2D("M115 15H157V38H152V43H147V48H141V55H150V60H122V55H131V48H125V43H120V38H115Z"));
+    art.fillStyle = "#ffe898";
+    art.fillRect(117, 16, 38, 3);
+    art.fillRect(118, 20, 4, 17);
+    art.fillRect(126, 55, 20, 2);
+    paintUpgradePixels(art, "star", 136, 31, 2, "#fff0a4");
+    art.restore();
+
+    art.fillStyle = "#223e31";
+    art.fillRect(74, 73, 129, 14);
+    art.fillStyle = "#f1c96e";
+    art.fillRect(74, 73, 129, 3);
+    for (let i = 0; i < BOSS_MODELS.length; i++) {
+      art.fillStyle = time >= .65 + i * .07 ? "#ffe99b" : "#887044";
+      art.fillRect(87 + i * 7, 81, 4, 3);
+    }
+    const roll = eased((time - .18) / 1.05);
+    const tankX = 70 + Math.round(66 * roll);
+    drawTank({ x: tankX, y: 66, angle: -.12, color: PLAYER, recoil: 0,
+      treads: [(tankX - 70) % 6, (tankX - 70) % 6] }, art, true);
+
+    const colors = ["#ffe180", "#c3f784", "#ffad7f", "#a8f0c2"];
+    for (let i = 0; i < 24; i++) {
+      const age = time - (i % 4) * .15 - .62;
+      if (age <= 0 || age >= 2.35) continue;
+      const side = i % 2 ? 1 : -1;
+      const velocity = 16 + (i * 17) % 37;
+      const x = Math.round(136 + side * (28 + age * velocity));
+      const y = Math.round(45 - age * (34 + i % 7 * 4) + 23 * age ** 2);
+      if (y < 5 || y > 86) continue;
+      art.globalAlpha = Math.min(1, (2.35 - age) * 1.6);
+      art.fillStyle = colors[i % colors.length];
+      art.fillRect(x, y, 2 + i % 3, 2);
+    }
+    art.globalAlpha = 1;
+    for (const [x, y] of [[48, 25], [80, 16], [192, 17], [224, 27]]) {
+      if (time > .8) paintUpgradePixels(art, "star", x, y, 1, "#f4d381");
+    }
+  }
+
   function drawInstructionsArt() {
     const art = byId("instructions-art").getContext("2d");
     art.setTransform(2, 0, 0, 2, 0, 0);
@@ -3655,7 +3746,6 @@
       showInstalledUpgrade(selected.value);
     });
     byId("restart").addEventListener("click", restart);
-    byId("intermission-restart").addEventListener("click", () => startLevel());
     byId("settings-button").addEventListener("click", () => {
       drawIntermissionArt(byId("settings-art"), "settings");
       settingDialog.showModal();
@@ -3707,7 +3797,7 @@
         return;
       }
       if (event.code === "Enter" && intermission) {
-        if (event.target.closest?.("#intermission-restart, #restart, #settings-button, a")) return;
+        if (event.target.closest?.("#restart, #settings-button, a")) return;
         event.preventDefault();
         if (!event.repeat) {
           if (state.phase === "workshop") {
@@ -3717,7 +3807,7 @@
             byId("play").click();
           }
         }
-      } else if ((event.code === "KeyR" || (event.code === "Escape" && state.phase === "cleared")) && !event.repeat) {
+      } else if (event.code === "KeyR" && !event.repeat) {
         event.preventDefault();
         if (state.phase === "finished") retry();
         else restart();
@@ -4025,6 +4115,11 @@
     if (now >= nextDecorationFrame && !reducedMotion.matches && !settingDialog.open) {
       if (state.phase === "ready") drawPosterBackdrop(now / 1000);
       if (state.phase === "workshop" && previewSelection) drawWorkshopPreview((now - previewSelection.since) / 1000);
+      if (state.phase === "celebration" && Number.isFinite(state.victoryAt)) {
+        const seconds = (now - state.victoryAt) / 1000;
+        drawCampaignVictory(byId("result-art"), seconds);
+        if (seconds >= 3.6) state.victoryAt = null;
+      }
       nextDecorationFrame = now + 32;
     }
     const playing = canPlay();
