@@ -8,6 +8,7 @@ For offline play, open [index.html](index.html). Open [requirements/index.html](
 
 - **Keyboard** — WASD or arrow keys to drive and aim, Space to fire, R to restart.
 - **Touch** — Drag the joystick to steer and tap or hold Fire. Open the in-game menu for settings, fullscreen, or restart.
+- **Charged weapons** — Hold Fire or Space until the animated muzzle cue reaches Ready. Keep holding to fire and repeat, or release at Ready to take one shot. Releasing early cancels the charge.
 - **Fullscreen** — Use the expand icon beside Settings or the in-game menu. On iPhone, use Safari’s **Add to Home Screen** and open the game from that icon for play without Safari’s address bar.
 - **Controller** — Use the left stick or D-pad to steer and pick workshop upgrades. Fire with A on Xbox, Cross on PlayStation, or the right trigger. Start or Options pauses, resumes, and continues between levels.
 - **Between levels** — Press Enter or use the on-screen button to continue. Space stays reserved for shooting. Easy and Medium retry the same level with the upgrades you earned. Insane starts a new run at level one after a loss.

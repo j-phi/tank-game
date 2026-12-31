@@ -295,6 +295,17 @@
   .stick b { position: absolute; top: calc(50% - 15px); left: calc(50% - 15px); width: 30px; height: 30px; border-radius: 50%; background: #a7c89d; }
   .fire { border: 1px solid #a6bb6f; border-radius: 50%; width: 72px; height: 72px; flex: 0 0 72px; background: var(--lime); color: #192b25; font-weight: 850; letter-spacing: .035em; }
   .fire.held { background: #a7bd6d; }
+  .fire[data-charge] { position: relative; font-size: .72rem; letter-spacing: 0; }
+  .fire[data-charge]::before {
+    content: ""; position: absolute; inset: 3px; border: 2px solid transparent;
+    border-top-color: #234f3c; border-right-color: #234f3c; border-radius: 50%;
+    animation: fire-charge .8s linear infinite; pointer-events: none;
+  }
+  .fire[data-charge="ready"]::before { border-top-color: #faffd4; border-right-color: #faffd4; animation-duration: .39s; }
+  @keyframes fire-charge { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .fire[data-charge]::before, .fire[data-charge="ready"]::before { animation-duration: 1.8s; }
+  }
   dialog { width: min(92%, 30rem); max-height: 95dvh; padding: 1.3rem; border: 1px solid #6e8a78; border-radius: 12px; background: var(--panel); color: var(--text); }
   dialog::backdrop { background: #08120ed4; }
   dialog h2 { font-size: 1.6rem; letter-spacing: -.025em; }
@@ -530,7 +541,7 @@
       <div class="touch" id="touch-controls" aria-label="Touch controls">
         <div class="stick" id="stick" aria-label="Drag to steer"><b aria-hidden="true"></b></div>
         <p>Drag to steer<br>Tap or hold Fire</p>
-        <button class="fire" id="fire" type="button">Fire</button>
+        <button class="fire" id="fire" type="button" aria-label="Fire">Fire</button>
       </div>
     </section>
     <section class="controls-guide" aria-label="Game controls">
@@ -618,6 +629,7 @@
   const PLAYER = "#d9ef98";
   const RIVAL = "#ffae7b";
   const MINE_TRIGGER = RADIUS + 10;
+  const CHARGE_READY_TIME = .12;
   const DIFFICULTIES = {
     easy: { playerLife: 1, rivalLife: -1, squad: 2, speed: .89, windup: 1.32, recovery: 1.3, damage: .48, armory: -1, mines: -1,
       bossHull: .76, bossHitCap: 1.5, bossVolleyCap: 1.75, cloneOpening: 1.35, cloneGap: .98,
@@ -671,7 +683,7 @@
     ], [
       weapon("overclock", "Overclock", "rapid", 1, .18, 920, "The highest sustained fire rate. Its bolts burn out at short range.", { range: 510 }),
       weapon("flak", "Flak Curtain", "fan", .75, 1.02, 710, "Seven pellets fill a wide corridor. The short reach and long reload leave an opening.", { rounds: 7, spread: .49, range: 470 }),
-      weapon("sunburst", "Sunburst", "blast", 3.5, 1.72, 340, "A wide proximity blast with a long recharge. Save it for clusters.", { radius: 10, proximity: 25, blast: 86 }),
+      weapon("sunburst", "Sunburst", "blast", 3.5, 1.72, 340, "A wide proximity blast. Save it for clusters.", { radius: 10, proximity: 25, blast: 86, charge: .45 }),
       weapon("oracle", "Oracle Swarm", "guided", 1, 1.06, 490, "Three slow, agile seekers hunt separately at long range.", { rounds: 3, spread: .32, lock: 210, turn: 4.7 }),
       weapon("pinball", "Pinball Engine", "bank", 1, .75, 860, "Every bank adds one damage. Three banks unlock its hardest hit.", { bankBonus: 1, bankStages: 3 })
     ], [
@@ -681,22 +693,22 @@
       weapon("latch", "Latch Seeker", "guided", 1.75, .94, 555, "Locks onto visible tanks and detonates on a close pass.", { lock: 185, turn: 4.5, proximity: 14, blast: 32, radius: 5 }),
       weapon("drill", "Corner Drill", "bank", 1.25, .82, 815, "A rail bounce arms the drill. Its next hit can damage wood or stone.", { bankBonus: 1.25, wallPower: 4, bankBreach: true })
     ], [
-      weapon("phase", "Phase Lance", "rapid", 2.25, .61, 940, "Pierces the first tank and keeps going at half power.", { pierce: 1, radius: 4.5, range: 760 }),
+      weapon("phase", "Phase Lance", "rapid", 2.25, .61, 940, "Pierces the first tank and keeps going at half power.", { pierce: 1, radius: 4.5, range: 760, charge: .28 }),
       weapon("crosswind", "Crosswind", "fan", 1, 1.03, 720, "Five forward shots and one rear shot cover you during a retreat.", { rounds: 6, crossfire: true, range: 530 }),
-      weapon("kiln", "Kiln Breaker", "blast", 3.75, 1.78, 385, "Smashes wood or stone and chips other exposed walls in its blast.", { radius: 10, proximity: 21, blast: 79, wallPower: 5, wallSplash: true }),
+      weapon("kiln", "Kiln Breaker", "blast", 3.75, 1.78, 385, "Smashes wood or stone and chips other exposed walls in its blast.", { radius: 10, proximity: 21, blast: 79, wallPower: 5, wallSplash: true, charge: .42 }),
       weapon("counterturn", "Counterturn", "guided", 2.25, .85, 650, "Banks like a normal shell, then acquires a target around the corner.", { lock: 220, turn: 5.5, bankLock: true, bankBonus: .75 }),
       weapon("lattice", "Lattice Driver", "bank", 1.25, .98, 830, "Its first bounce throws three shards with individual bank bonuses.", { bankBonus: 1, bankStages: 2, split: 3 })
     ], [
       weapon("ion-loom", "Ion Loom", "rapid", 1.25, .33, 870, "A lightning dart chains through up to two nearby exposed tanks. The arc weakens at each jump.",
-        { chain: 106, chainCount: 2, range: 635, pixel: "ion", accent: "#63f3ff", caption: "Chains twice" }),
+        { chain: 106, chainCount: 2, range: 635, pixel: "ion", accent: "#63f3ff", caption: "Chains twice", charge: .16 }),
       weapon("starfall", "Starfall Array", "fan", .75, 1.27, 565, "Five staggered shells burst on impact. The small blasts overlap at close range.",
-        { rounds: 5, spread: .32, ripple: true, blast: 24, radius: 4, range: 480, pixel: "star", accent: "#ffca70", caption: "Explosive fan" }),
+        { rounds: 5, spread: .32, ripple: true, blast: 24, radius: 4, range: 480, pixel: "star", accent: "#ffca70", caption: "Explosive fan", charge: .32 }),
       weapon("solar-anvil", "Solar Anvil", "blast", 4.25, 1.95, 330, "A slow burning core crushes wood and stone, then sends a wide shockwave through exposed cover.",
-        { radius: 11, proximity: 23, blast: 94, wallPower: 6, wallSplash: true, pixel: "sun", accent: "#ff8a62", caption: "Siege shockwave" }),
+        { radius: 11, proximity: 23, blast: 94, wallPower: 6, wallSplash: true, pixel: "sun", accent: "#ff8a62", caption: "Siege shockwave", charge: .62 }),
       weapon("prism-wasp", "Prism Wasp", "guided", 1.25, 1.09, 610, "Two seekers pierce their first target and steer toward another at half damage.",
-        { rounds: 2, spread: .17, lock: 204, turn: 4.6, pierce: 1, range: 760, pixel: "wasp", accent: "#caabff", caption: "Piercing seekers" }),
+        { rounds: 2, spread: .17, lock: 204, turn: 4.6, pierce: 1, range: 760, pixel: "wasp", accent: "#caabff", caption: "Piercing seekers", charge: .27 }),
       weapon("mirror-crown", "Mirror Crown", "bank", 1, 1.13, 830, "The first rail bounce scatters five shards. They pick up damage on the next bank.",
-        { bankBonus: .75, bankStages: 2, split: 5, range: 1090, pixel: "crown", accent: "#d0ff83", caption: "Five bank shards" })
+        { bankBonus: .75, bankStages: 2, split: 5, range: 1090, pixel: "crown", accent: "#d0ff83", caption: "Five bank shards", charge: .27 })
     ]
   ].map((tier, index) => tier.map((gun) => ({ ...gun, tier: index + 1 })));
   const WEAPONS = new Map([FIELD_CANNON, ...WEAPON_TIERS.flat()].map((gun) => [gun.id, gun]));
@@ -982,7 +994,8 @@
   function tank(x, y, angle, color, stats) {
     return {
       x, y, angle, color, stats, size: stats.size ?? 1, vx: 0, vy: 0, hp: stats.shield, maxHp: stats.shield,
-      cooldown: 0, hurt: 0, recoil: 0, boostedUntil: 0, turboUntil: 0, railUntil: 0, jamUntil: 0, guard: 0, loanUntil: 0,
+      cooldown: 0, charge: null, singleFire: false, hurt: 0, recoil: 0,
+      boostedUntil: 0, turboUntil: 0, railUntil: 0, jamUntil: 0, guard: 0, loanUntil: 0,
       chassisAngle: angle, treadX: x, treadY: y, treads: [0, 0]
     };
   }
@@ -1306,7 +1319,8 @@
     byId("upgrade-preview").style.setProperty("--preview-accent", gun?.accent ?? role?.color ?? PLAYER);
     byId("preview-category").textContent = gun ? `${role.name} · Tier ${gun.tier}` : system ? "Tank system" : "";
     byId("preview-title").textContent = gun?.name ?? system?.label ?? "Select an upgrade";
-    byId("preview-copy").textContent = gun?.description ?? system?.description ?? "Preview its stats and firing pattern here.";
+    byId("preview-copy").textContent = (gun?.description ?? system?.description ?? "Preview its stats and firing pattern here.") +
+      (gun?.charge ? " Hold Fire to charge and repeat." : "");
     const stats = byId("preview-stats");
     stats.replaceChildren();
     const current = playerStats();
@@ -1321,7 +1335,8 @@
     };
     const rows = gun ? [
       ["Hit damage", compare(gun.damage, equipped.damage, "more", "less")],
-      ["Reload", compare(gun.reload, equipped.reload, "slower", "quicker")],
+      [gun.charge || equipped.charge ? "Fire cycle" : "Reload", compare(gun.reload, equipped.reload, "slower", "quicker")],
+      ...(gun.charge ? [["Charge time", `${gun.charge.toFixed(2)} s`]] : []),
       ["Shot speed", compare(gun.speed, equipped.speed, "faster", "slower")],
       ["Volley size", gun.rounds === equipped.rounds ? "Same" : `${equipped.rounds} → ${gun.rounds}`],
       ["Reach", compare(gun.range, equipped.range, "longer", "shorter")],
@@ -1395,12 +1410,23 @@
       }
     }
     const warning = state.phase === "playing" && !isPaused() && state.rivals.some((rival) => rival.hp > 0 && (rival.warning || rival.burst));
+    const charge = state.phase === "playing" && !isPaused() && state.player.charge?.gun === activeGun(state.player)
+      ? state.player.charge : null;
+    const fire = byId("fire");
+    const chargeMode = charge ? state.elapsed >= charge.readyAt ? "ready" : "charging" : "";
+    if ((fire.dataset.charge ?? "") !== chargeMode) {
+      if (chargeMode) fire.dataset.charge = chargeMode;
+      else delete fire.dataset.charge;
+      fire.textContent = chargeMode === "ready" ? "Ready" : chargeMode === "charging" ? "Charging" : "Fire";
+    }
     let message = "Ready to play";
     if (state.phase === "finished") message = state.result;
     else if (state.phase === "cleared") message = `Level ${state.level} clear`;
     else if (state.phase === "celebration" || state.phase === "workshop") message = `${state.boss.name} defeated`;
     else if (isPaused() && state.phase === "playing") message = "Paused";
+    else if (chargeMode === "ready") message = "Shot ready";
     else if (warning) message = "Incoming fire";
+    else if (charge) message = "Charging shot";
     else if (state.noticeUntil > state.elapsed) message = state.notice;
     else if (state.phase === "playing") {
       if (overtime) message = "Next hit wins";
@@ -1629,7 +1655,9 @@
       state.shells.push({ ...ray, owner: body, targets, gun, bounces: 0, remaining: gun.range,
         bankCharge: body.railUntil > state.elapsed ? .75 : 0, speed, trail: [], volley });
     }
-    body.cooldown = gun.reload * (body.boostedUntil > state.elapsed ? .63 : 1);
+    const boosted = body.boostedUntil > state.elapsed;
+    body.cooldown = Math.max(.05, gun.reload * (boosted ? .63 : 1) -
+      (gun.charge && body === state.player ? chargeDuration(gun, boosted) + CHARGE_READY_TIME : 0));
     const heavy = heavyWeapon(gun);
     body.recoil = heavy ? .23 : .12;
     body.lastShotAt = state.elapsed;
@@ -1647,6 +1675,36 @@
       }
     }
     sound(gun.role === "standard" ? "shot" : gun.role === "blast" ? "orb" : gun.role);
+  }
+
+  function chargeDuration(gun, boosted) {
+    return gun.charge * (boosted ? .76 : 1);
+  }
+
+  function updatePlayerFire(held) {
+    const { player, elapsed } = state;
+    const gun = activeGun(player);
+    if (player.charge && player.charge.gun !== gun) {
+      player.charge = null;
+      player.singleFire = false;
+    }
+    if (!gun.charge) {
+      if (held || player.singleFire) fireShell(player);
+      player.singleFire = false;
+      return;
+    }
+    if (!held && !player.singleFire) {
+      if (player.charge && elapsed >= player.charge.readyAt) fireShell(player);
+      player.charge = null;
+      return;
+    }
+    if (player.cooldown > 0) return;
+    player.charge ??= { gun, start: elapsed, readyAt: elapsed + chargeDuration(gun, player.boostedUntil > elapsed) };
+    if (elapsed >= player.charge.readyAt + CHARGE_READY_TIME) {
+      fireShell(player);
+      player.charge = null;
+      player.singleFire = false;
+    }
   }
 
   function heavyWeapon(gun) {
@@ -2165,10 +2223,15 @@
     if (rival.warning || rival.burst) {
       moveTank(rival, others, 0, 0, 0, dt);
       if (rival.warning && elapsed >= rival.warning.until) {
+        const gun = activeGun(rival);
+        const chargedGun = rival.warning.charge?.gun;
         rival.warning = null;
-        if (rival.boss?.sprite === "triple") rival.burst = { shots: 0, next: elapsed, spread: [0, -.085, .085], delay: .16 };
-        else if (activeGun(rival).role === "rapid") {
-          rival.burst = { shots: 0, next: elapsed, spread: [0, .06], delay: activeGun(rival).reload };
+        if (gun.charge) {
+          if (gun === chargedGun) fireShell(rival);
+          scheduleBotShot(rival);
+        } else if (rival.boss?.sprite === "triple") rival.burst = { shots: 0, next: elapsed, spread: [0, -.085, .085], delay: .16 };
+        else if (gun.role === "rapid") {
+          rival.burst = { shots: 0, next: elapsed, spread: [0, .06], delay: gun.reload };
         }
         else {
           fireShell(rival);
@@ -2177,6 +2240,11 @@
       }
       const burst = rival.burst;
       if (burst && elapsed >= burst.next) {
+        if (activeGun(rival).charge) {
+          rival.burst = null;
+          scheduleBotShot(rival);
+          return;
+        }
         fireShell(rival, rival.angle + burst.spread[burst.shots], true);
         burst.shots++;
         if (burst.shots === burst.spread.length) {
@@ -2196,7 +2264,10 @@
         const gun = activeGun(rival);
         const heavyWarning = rival.boss && gun.blast ? .16 + gun.blast / 360 :
           rival.boss && gun.lock && state.level <= 12 ? .18 : 0;
-        rival.warning = { until: elapsed + rival.windup + heavyWarning };
+        const duration = gun.charge ? chargeDuration(gun, rival.boostedUntil > elapsed) : 0;
+        const until = elapsed + Math.max(rival.windup + heavyWarning, duration + CHARGE_READY_TIME);
+        const readyAt = until - CHARGE_READY_TIME;
+        rival.warning = { until, charge: duration ? { gun, start: readyAt - duration, readyAt } : null };
         if (rival.splitGroup) {
           rival.splitGroup.readyAt = rival.warning.until + gun.reload + state.difficulty.cloneGap;
         }
@@ -2388,7 +2459,7 @@
     if (strength > .12) player.angle = Math.atan2(y, x);
     const aimScale = strength > .12 ? Math.max(1, strength) : Infinity;
     moveTank(player, rivals, x / aimScale, y / aimScale, driveSpeed(player), dt);
-    if (keys.has("Space") || touch.fire !== null || controller.fire) fireShell(player);
+    updatePlayerFire(keys.has("Space") || touch.fire !== null || controller.fire);
     for (const rival of rivals) {
       if (rival.hp > 0) updateBot(rival, dt);
     }
@@ -2599,10 +2670,10 @@
       const elapsed = state.elapsed;
       const age = elapsed - (body.lastShotAt ?? -Infinity);
       const flashGun = age < .14 ? body.lastShotGun : gun;
-      const charge = heavyWeapon(gun) && age >= .14 ? (body.warning
-        ? 1 - (body.warning.until - elapsed) / body.windup
-        : 1 - body.cooldown / (gun.reload * .72)) : 0;
-      drawMuzzleEffect(painter, flashGun, barrelX + (boss ? 25 : 21), age, charge);
+      const timing = body.charge ?? body.warning?.charge;
+      const muzzle = barrelX + (boss ? 25 : 21);
+      if (timing?.gun === gun) drawChargeSwirl(painter, gun, muzzle, timing, elapsed);
+      drawMuzzleEffect(painter, flashGun, muzzle, age);
     }
     if (!portrait && body.boostedUntil > state.elapsed) {
       painter.strokeStyle = PICKUPS.overdrive.color;
@@ -2617,7 +2688,29 @@
     painter.restore();
   }
 
-  function drawMuzzleEffect(painter, gun, muzzle, age, charge) {
+  function drawChargeSwirl(painter, gun, muzzle, timing, elapsed) {
+    if (elapsed < timing.start) return;
+    const gentle = reducedMotion.matches || !preferences.impact;
+    const ready = elapsed >= timing.readyAt;
+    const progress = Math.min(1, (elapsed - timing.start) / (timing.readyAt - timing.start));
+    const phase = (elapsed - timing.start) * (gentle ? 7 : ready ? 39 : 17);
+    const color = gun.accent ?? WEAPON_ROLES[gun.role].color;
+    const count = gentle ? 4 : 6;
+    const radius = ready ? 8 + 3 * Math.sin(phase) : 12 - 7 * progress;
+    for (let index = 0; index < count; index++) {
+      const angle = phase + index * 2 * Math.PI / count;
+      const x = muzzle + 8 + Math.cos(angle) * radius;
+      const y = Math.sin(angle) * radius * .8;
+      painter.fillStyle = ready && index % 2 === 0 ? "#fff4cf" : color + "b5";
+      painter.fillRect(Math.round(x), Math.round(y), ready && !gentle ? 3 : 2, 2);
+      if (!gentle) {
+        painter.fillStyle = color + "55";
+        painter.fillRect(Math.round(muzzle + 8 + Math.cos(angle - .35) * radius), Math.round(Math.sin(angle - .35) * radius * .8), 2, 2);
+      }
+    }
+  }
+
+  function drawMuzzleEffect(painter, gun, muzzle, age) {
     const gentle = reducedMotion.matches || !preferences.impact;
     const heavy = heavyWeapon(gun);
     const color = gun.accent ?? WEAPON_ROLES[gun.role].color;
@@ -2627,15 +2720,6 @@
       const size = gentle ? 1 : heavy ? 3 : 2;
       paintUpgradePixels(painter, "star", muzzle + size * 1.6, 0, size, color);
       painter.restore();
-    } else if (heavy && charge > 0) {
-      const ready = Math.min(1, charge);
-      const spread = gentle ? 5 : 10 - ready * 5;
-      painter.fillStyle = color + (ready > .8 ? "b0" : "65");
-      for (const sign of [-1, 1]) {
-        painter.fillRect(Math.round(muzzle + 2 + spread), Math.round(sign * spread), 2, 2);
-        painter.fillRect(Math.round(muzzle + spread), Math.round(sign * spread / 2), 2, 2);
-      }
-      if (ready > .76) painter.fillRect(muzzle + 1, -2, 3, 4);
     }
   }
 
@@ -3008,15 +3092,19 @@
     }
     const tankX = gun ? 37 : 120;
     const angle = gun?.role === "bank" ? -.57 : 0;
-    const windup = heavy ? .24 : .09;
-    const shotAge = cycle < windup || frozen ? Infinity : (cycle - windup) * (heavy ? 2.2 : 1.65);
+    const duration = heavy ? 2.2 : 1.65;
+    const windup = (gun?.charge ? gun.charge + CHARGE_READY_TIME : .15) / duration;
+    const shotAge = cycle < windup || frozen ? Infinity : (cycle - windup) * duration;
     const recoil = frozen ? 0 : Math.max(0, (heavy ? .23 : .12) - shotAge);
     drawTank({ x: tankX, y: 67, angle, color, recoil, stats: { gun } }, art, true);
     if (!gun) return;
     art.save();
     art.translate(tankX, 67);
     art.rotate(angle);
-    drawMuzzleEffect(art, gun, 25 - recoil * 32, shotAge, cycle < windup ? cycle / windup : 0);
+    if (!frozen && gun.charge && cycle < windup) {
+      drawChargeSwirl(art, gun, 25, { start: 0, readyAt: gun.charge }, cycle * duration);
+    }
+    drawMuzzleEffect(art, gun, 25 - recoil * 32, shotAge);
     if (!frozen && preferences.impact && shotAge < .48) {
       for (const side of heavy ? [-1, 0, 1] : [0]) {
         drawSmokePuff(art, { x: 26 + shotAge * 24, y: side * (3 + 25 * shotAge) - shotAge * 10, age: shotAge, life: .48, size: heavy ? 5 : 3 });
@@ -3041,7 +3129,7 @@
       const y = 67 + (gun.lock ? Math.sin(progress * Math.PI) * 22 + Math.sin(shot) * 49 * progress * (1 - progress) : Math.sin(shot) * progress * 96);
       return [x, y];
     }
-    const waves = gun.role === "rapid" ? (gun.reload < .23 ? 4 : 3) : 1;
+    const waves = !gun.charge && gun.role === "rapid" ? (gun.reload < .23 ? 4 : 3) : 1;
     for (let wave = 0; wave < waves; wave++) {
       const shot = (cycle + wave / waves) % 1;
       if (shot < windup) continue;
@@ -3135,12 +3223,13 @@
     }
   }
 
-  function drawPath(path, color, width) {
+  function drawPath(path, color, width, dashOffset = 0) {
     ctx.save();
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     ctx.lineCap = "round";
     ctx.setLineDash([8, 8]);
+    ctx.lineDashOffset = dashOffset;
     ctx.beginPath();
     for (const [index, [x, y]] of path.points.entries()) {
       if (index) ctx.lineTo(x, y);
@@ -3359,7 +3448,8 @@
       if (rival.hp > 0 && (rival.warning || rival.burst)) {
         const angles = shotAngles(activeGun(rival), rival.angle);
         for (const angle of angles.length > 3 ? [angles[0], rival.angle, angles.at(-1)] : angles) {
-          drawPath(shotPath(rival, angle, []), rival.color, angles.length > 1 ? 2.25 : rival.boss ? 4.5 : 3.3);
+          drawPath(shotPath(rival, angle, []), rival.color, angles.length > 1 ? 2.25 : rival.boss ? 4.5 : 3.3,
+            -state.elapsed * (reducedMotion.matches ? 12 : 44));
         }
       }
     }
@@ -3401,6 +3491,10 @@
 
   function clearInput() {
     keys.clear();
+    if (state?.player) {
+      state.player.charge = null;
+      state.player.singleFire = false;
+    }
     touch.x = 0;
     touch.y = 0;
     touch.stick = null;
@@ -3499,12 +3593,13 @@
       touch.fire = event.pointerId;
       fire.setPointerCapture(event.pointerId);
       fire.classList.add("held");
-      fireShell(state.player);
+      updatePlayerFire(true);
     });
     fire.addEventListener("click", (event) => {
       if (event.detail === 0 && canPlay()) {
         enableAudio();
-        fireShell(state.player);
+        state.player.singleFire = true;
+        updatePlayerFire(false);
       }
     });
     for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -3639,7 +3734,7 @@
         keys.add(event.code);
         if (event.code === "Space" && !event.repeat) {
           enableAudio();
-          fireShell(state.player);
+          updatePlayerFire(true);
         }
       }
     });
