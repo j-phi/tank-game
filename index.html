@@ -980,14 +980,15 @@
     oscillator.stop(start + duration);
   }
 
-  function playerStats(ranks = upgrades, difficulty = DIFFICULTIES[preferences.difficulty]) {
+  function playerStats(ranks = upgrades, difficulty = DIFFICULTIES[preferences.difficulty], boss = urlRun.boss) {
     const driveRank = ranks.speed ?? 0;
     return {
       speed: BASE_DRIVE_SPEED * (1 + DRIVE_STEP) ** driveRank,
       driveRank,
       shieldRank: ranks.shield ?? 0,
-      shield: preferences.playerLife + difficulty.playerLife + (ranks.shield ?? 0),
-      gun: WEAPONS.get(ranks.gun) ?? FIELD_CANNON,
+      shield: Math.max(1, preferences.playerLife + difficulty.playerLife + (boss?.armor ?? 0)) + (ranks.shield ?? 0),
+      size: boss?.size,
+      gun: WEAPONS.get(ranks.gun) ?? (boss ? urlRun.bossGun : FIELD_CANNON),
       damageScale: 1
     };
   }
@@ -996,12 +997,13 @@
     if (level % 3 !== 0) return null;
     const tier = level / 3;
     const series = Math.ceil(tier / BOSS_MODELS.length);
-    while (bossLineup.length < tier) {
+    if (!bossLineup[tier - 1]) {
+      let slot = (series - 1) * BOSS_MODELS.length;
       for (const band of BOSS_BANDS) {
         const pool = [...band];
         while (pool.length) {
           const [index] = pool.splice(Math.floor(Math.random() * pool.length), 1);
-          bossLineup.push(BOSS_MODELS[index]);
+          bossLineup[slot++] = BOSS_MODELS[index];
         }
       }
     }
@@ -1140,15 +1142,22 @@
       return { x, y };
     });
     const playerSpawn = scenario?.playerSpawn ?? retry?.playerSpawn ?? choose(playerSpawns);
+    const playerBoss = scenario ? null : urlRun.boss;
+    const player = tank(...playerSpawn, scenario ? 0 : Math.PI, playerBoss?.color ?? PLAYER,
+      playerStats(scenario?.upgrades, difficulty, playerBoss));
+    if (playerBoss) player.boss = playerBoss;
     state = {
       phase, level, arena, boss, difficulty, rails, railPaths, cover, maxBounces: completedBosses ? 3 : 1,
       walls: [...cover, ...rails, ...borders], elapsed: 0, notice: "", noticeUntil: 0,
-      player: tank(...playerSpawn, scenario ? 0 : Math.PI, PLAYER, playerStats(scenario?.upgrades, difficulty)), rivals,
+      player, rivals,
       entry: { arena, spawnOffset, playerSpawn },
       practice: scenario?.practice,
       mines,
       shells: [], smoke: [], sparks: [], impacts: [], pickup: null, drops: 0, nextDrop: 8, dropAfter: 8
     };
+    if (phase === "playing" && !scenario) {
+      for (const type of urlRun.powerups) applyPickup(player, type);
+    }
     floor = buildFloor(cover, railPaths, arena.splitter);
     redraw = true;
     renderRoundCard();
@@ -1158,7 +1167,7 @@
   function startLevel(level = 1, retry = null) {
     enableAudio();
     if (level === 1 && !retry) {
-      upgrades = {};
+      upgrades = { ...urlRun.ranks };
       bossLineup = [];
     }
     newRound("playing", level, null, retry);
@@ -1425,7 +1434,8 @@
     if (byId("timer").textContent !== clock) byId("timer").textContent = clock;
     const period = overtime ? "Sudden death" : state.boss ? `Level ${state.level} · Boss` : `Level ${state.level}`;
     if (byId("period").textContent !== period) byId("period").textContent = period;
-    const loadout = activeGun(state.player).name;
+    const gunName = activeGun(state.player).name;
+    const loadout = state.player.boss ? `${state.player.boss.name} · ${gunName}` : gunName;
     if (byId("loadout-name").textContent !== loadout) byId("loadout-name").textContent = loadout;
     if (reset) {
       const caption = state.boss ? "Boss" : state.rivals.length > 1 ? "Rivals" : "Rival";
@@ -1688,7 +1698,7 @@
   function fireShell(body, angle = body.angle, burst = false, gun = activeGun(body)) {
     if (body.cooldown > 0 && !burst) return;
     // Boss fans share a damage budget so a point-blank spread leaves a chance to escape.
-    const volley = body.boss && gun.role === "fan" ? { remaining: state.difficulty.bossVolleyCap } : null;
+    const volley = body !== state.player && body.boss && gun.role === "fan" ? { remaining: state.difficulty.bossVolleyCap } : null;
     // Resolve the barrel segment too so a tank against a wall cannot shoot through it.
     const targets = body === state.player ? state.rivals : [state.player];
     const exitDistance = 24 * body.size;
@@ -2011,7 +2021,7 @@
 
   function triggerBossAbility(body, impact) {
     const ability = body.boss?.ability;
-    if (ability === "split" && !impact.mine && !impact.wallBlast) {
+    if (body !== state.player && ability === "split" && !impact.mine && !impact.wallBlast) {
       body.hits = (body.hits ?? 0) + 1;
       if (body.hits >= 3 && splitBoss(body)) return true;
     }
@@ -2397,6 +2407,31 @@
     state.nextDrop = state.dropAfter;
   }
 
+  function applyPickup(body, type) {
+    const { elapsed } = state;
+    const bonusHull = type === "repair" && body.hp === body.maxHp;
+    switch (type) {
+      case "repair":
+        if (bonusHull) body.maxHp++;
+        body.hp = Math.min(body.maxHp, body.hp + 1);
+        break;
+      case "overdrive":
+        body.boostedUntil = elapsed + OVERDRIVE_SECONDS;
+        body.cooldown = Math.min(body.cooldown, activeGun(body).reload * .63);
+        break;
+      case "turbo": body.turboUntil = elapsed + 7; break;
+      case "aegis": body.guard = 1; break;
+      case "rail": body.railUntil = elapsed + 10; break;
+      case "jam": body.jamUntil = elapsed + 8; break;
+      case "prototype":
+        body.loanGun = prototypeGun(body.stats.gun);
+        body.loanUntil = elapsed + 13;
+        body.cooldown = Math.min(body.cooldown, .18);
+        break;
+    }
+    return bonusHull;
+  }
+
   function updatePickup() {
     const { elapsed, player } = state;
     const rivals = state.rivals.filter((rival) => rival.hp > 0);
@@ -2410,26 +2445,7 @@
     for (const body of [player, ...rivals]) {
       if (Math.hypot(pickup.x - body.x, pickup.y - body.y) > RADIUS + 14) continue;
       if (!canTakePickup(body, type)) continue;
-      const bonusHull = type === "repair" && body.hp === body.maxHp;
-      switch (type) {
-        case "repair":
-          if (bonusHull) body.maxHp++;
-          body.hp = Math.min(body.maxHp, body.hp + 1);
-          break;
-        case "overdrive":
-          body.boostedUntil = elapsed + OVERDRIVE_SECONDS;
-          body.cooldown = Math.min(body.cooldown, activeGun(body).reload * .63);
-          break;
-        case "turbo": body.turboUntil = elapsed + 7; break;
-        case "aegis": body.guard = 1; break;
-        case "rail": body.railUntil = elapsed + 10; break;
-        case "jam": body.jamUntil = elapsed + 8; break;
-        case "prototype":
-          body.loanGun = prototypeGun(body.stats.gun);
-          body.loanUntil = elapsed + 13;
-          body.cooldown = Math.min(body.cooldown, .18);
-          break;
-      }
+      const bonusHull = applyPickup(body, type);
       state.pickup = null;
       spark(pickup.x, pickup.y, PICKUPS[type].color, 12);
       if (bonusHull) say(body === player ? "Bonus hull · +1 max life" : "Rival gained +1 max life");
@@ -4123,12 +4139,47 @@
     art.shadowBlur = 0;
   }
 
+  function readUrlRun(options) {
+    const integer = (key, min, max) => {
+      const value = options.get(key) ?? "";
+      const parsed = /^\d+$/.test(value) ? Number(value) : NaN;
+      return parsed >= min && parsed <= max ? parsed : undefined;
+    };
+    const slug = (value) => (value ?? "").trim().toLowerCase().replace(/\s+/g, "-");
+    const level = integer("level", 1, Number.MAX_SAFE_INTEGER);
+    const ranks = {};
+    for (const key of ["speed", "shield"]) {
+      const rank = integer(key, 0, 15);
+      if (rank !== undefined) ranks[key] = rank;
+    }
+    const gunKey = slug(options.get("gun"));
+    const gun = [...WEAPONS.values()].find((weapon) => weapon.id === gunKey || slug(weapon.name) === gunKey);
+    if (gun) ranks.gun = gun.id;
+    const bossKey = slug(options.get("boss"));
+    const boss = BOSS_MODELS.find((model) => slug(model.name) === bossKey || model.sprite === bossKey);
+    const bossGun = boss?.sprite === "triple"
+      ? { ...FIELD_CANNON, name: "Triple Cannon", rounds: 3, spread: .085 }
+      : boss && rivalGun(Math.floor(((level ?? 1) - 1) / 3), DIFFICULTIES[preferences.difficulty], boss, 0);
+    const powerups = [...new Set(options.getAll("powerup").flatMap((value) => value.split(",")).map(slug))]
+      .filter((type) => Object.hasOwn(PICKUPS, type));
+    return { level, ranks, boss, bossGun, powerups, active: Boolean(level || Object.keys(ranks).length || boss || powerups.length) };
+  }
+
   loadPreferences();
-  if (new URLSearchParams(location.search).get("preview") === "win") {
+  const pageOptions = new URLSearchParams(location.search);
+  const previewWin = pageOptions.get("preview") === "win";
+  const urlRun = readUrlRun(previewWin ? new URLSearchParams() : pageOptions);
+  if (previewWin) {
     newRound("ready", CAMPAIGN_FINAL_LEVEL);
     state.previewWin = true;
     state.rivals.forEach((rival) => { rival.hp = 0; });
     endRound("win", "hit");
+  } else if (urlRun.active) {
+    instructionsSeen = true;
+    upgrades = { ...urlRun.ranks };
+    newRound("playing", urlRun.level ?? 1);
+    if (!touchLayout.matches) byId("duel").scrollIntoView();
+    canvas.focus({ preventScroll: true });
   } else newRound("ready");
   bindControls();
   resizeCanvas();

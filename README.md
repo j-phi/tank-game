@@ -13,8 +13,23 @@ For offline play, open [index.html](index.html). Open [requirements/index.html](
 - **Controller** — Use the left stick or D-pad to steer and pick workshop upgrades. Fire with A on Xbox, Cross on PlayStation, or the right trigger. Start or Options pauses, resumes, and continues between levels.
 - **Between levels** — Press Enter or use the on-screen button to continue. Space stays reserved for shooting. Easy and Medium retry the same level with the upgrades you earned. Insane starts a new run at level one after a loss.
 
-To preview the victory screen, add `?preview=win` to the game URL. The preview returns to the title screen.
 - **Settings** — Choose Easy, Medium, or Insane. Difficulty and base life changes apply at the next level or new game. The gear also opens the visual controls guide and lets you toggle CRT scanlines, corners, phosphor, glow, impact, sound, and aiming guides.
+
+### URL shortcuts
+
+Add `?level=12` to the game URL to jump straight into level 12 at your current difficulty. Replace `12` with the level you want, including levels in endless mode. Combine options with `&`, such as `?level=12&gun=solar-anvil&speed=2&shield=3&powerup=turbo,aegis`.
+
+| Option | Values |
+| --- | --- |
+| `level` | A positive whole number. Defaults to level 1 when another valid option is present. |
+| `gun` | A workshop weapon name with hyphens in place of spaces, such as `solar-anvil`, `mirror-crown`, or `field-cannon`. Internal weapon IDs also work. |
+| `speed`, `shield` | Starting upgrade ranks from 0–15. Each speed rank adds 12% to drive speed, and each shield rank adds 1 hull point. |
+| `powerup` | `repair`, `overdrive`, `turbo`, `aegis`, `rail`, `jam`, or `prototype`. Separate multiple power-ups with commas. They activate at the start of each round and follow their normal duration. |
+| `boss` | `trishot`, `ironclad`, `scorpion`, `bastion`, `warden`, `dart-runner`, `longshot`, `crossjaw`, `bulwark`, `mitosis`, `mirrorback`, `furnace`, `aegis-prime`, `blitz-engine`, or `faultline`. You drive the boss chassis and get its default gun unless you pass `gun`. Mitosis splits only as a rival. |
+
+The URL configures this run without changing your saved settings. Workshop upgrades earned during the run carry forward as usual.
+
+To preview the victory screen, add `?preview=win` to the game URL. The preview returns to the title screen.
 
 ## Admin playground
 
